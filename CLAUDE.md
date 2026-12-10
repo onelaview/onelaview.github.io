@@ -196,8 +196,15 @@ either `!` (อัศเจรีย์) or `ๆ` (ไม้ยมก). 100 ques
      re-check that number if you touch the bank.
 - `filled(t,a)` renders the answered sentence with the mark coloured, and it is shown on a
   right answer too — seeing the finished sentence is the lesson, not the reward.
-- `spoken(t,a)` is what `speak()` reads on a miss: ไม้ยมก *is* the instruction to say the
-  word twice, so it repeats the word before the blank rather than reading the symbol.
+- Every ยมก sentence carries a `|` immediately before the word that gets doubled, and no
+  อัศเจรีย์ sentence has one. `mkQ()` strips it when `QUESTIONS` is built and keeps the word
+  as `q.w`. **This marker is not optional bookkeeping.** `spoken()` reads the sentence back
+  on a miss and must say that one word twice, and Thai puts no space between words, so there
+  is no way to recover it from the finished string — scanning back to the last space repeats
+  the whole phrase ("ฉันไปเยี่ยมคุณยายบ่อย บ่อย" instead of "...คุณยายบ่อยบ่อย"). If you add
+  a sentence, mark the word. `q.w` also has to be copied into `game.log` and into the pool
+  the retry button builds, or the readback goes silent on the repeat exactly where the child
+  needs it.
 - `game.pool` is the denominator everywhere (`#pfill`, `#rDone`, the end title), not `TOTAL`
   — `🔁 ทบทวนเฉพาะข้อที่ผิด` replays only the missed items, so a retry round is 3 questions,
   not 3 of 100.
