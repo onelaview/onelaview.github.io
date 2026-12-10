@@ -173,6 +173,46 @@ order while a TNT fuse burns down. 1:30 of fuse, no per-stroke clock.
   trivial or unwinnable.
 - Persisted keys: `cst_best` (best total), `cst_sound`, `cst_music`.
 
+## Architecture of อัศเจรีย์&ไม้ยมก (Mark It)
+
+`bcc185-global/thai-exclaim-yamok/index.html` — fill the blank in a Thai sentence with
+either `!` (อัศเจรีย์) or `ๆ` (ไม้ยมก). 100 questions, 30 minutes, two choices, no lives.
+
+- `YAMOK` and `EXCLAIM` are 50 sentences each, kept apart so the balance stays auditable,
+  concatenated into `QUESTIONS` and shuffled per game. `_` marks the blank, and every
+  sentence holds exactly one.
+- The data carries three invariants, all of them about keeping each item to a **single**
+  correct answer:
+  1. The word before `_` must be one that genuinely doubles (ยมก) or one that never does
+     (อัศเจรีย์). Words like มาก, ฮ่า, ระวัง, หยุด and เร็วเข้า are both in real Thai, so
+     they are out.
+  2. A ยมก sentence that stops at the blank is ambiguous again — with nothing after it,
+     `ดอกมะลิส่งกลิ่นหอม!` is a perfectly good exclamation. Either continue the sentence,
+     or end it on a word (`เรื่อยๆ`, `ต่างๆ`, `ซ้ำๆ`, a noun) that cannot be exclaimed.
+  3. The mark's **position** must not predict the answer. Exclamations naturally open with
+     the คำอุทาน, so a bank written the obvious way lets a child score by tapping `!`
+     whenever the blank is second — hence the eleven `...จังเลย_` / `...นะ_` items and the
+     seven ยมก sentences that close on the mark. Guessing from position alone scores 54/100;
+     re-check that number if you touch the bank.
+- `filled(t,a)` renders the answered sentence with the mark coloured, and it is shown on a
+  right answer too — seeing the finished sentence is the lesson, not the reward.
+- `spoken(t,a)` is what `speak()` reads on a miss: ไม้ยมก *is* the instruction to say the
+  word twice, so it repeats the word before the blank rather than reading the symbol.
+- `game.pool` is the denominator everywhere (`#pfill`, `#rDone`, the end title), not `TOTAL`
+  — `🔁 ทบทวนเฉพาะข้อที่ผิด` replays only the missed items, so a retry round is 3 questions,
+  not 3 of 100.
+- `finish()` is reached three ways and `game.reason` (`done` / `time` / `quit`) picks the
+  medal and title. `⬅` finishes the game and shows the results rather than throwing the
+  answers away — but only once something is answered; on question 1 it just goes back.
+- Both review panels hide when empty (`$("wrongPanel").hidden=!wrong.length`), as does the
+  retry button, so a perfect game shows no ❌ list and a timeout with nothing right shows no
+  ✅ list.
+- The counters, the lists and the score are in Thai numerals (`th()`); the countdown stays
+  Arabic, because a ticking `๒๙:๕๙` is far harder to read at a glance than `29:59`.
+- Audio is the synthesised stack shared with Tone Sort and Jungle Vowel (`musG`/`sfxG`,
+  lookahead `musicTick()`); `speak()` uses `lang="th-TH"`.
+- Persisted keys: `tym_best` (most correct in one game), `tym_sound`, `tym_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.
