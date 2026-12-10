@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#5b3fd6">
 <title>อัศเจรีย์ &amp; ไม้ยมก</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❗</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236a4cff'/><text x='50' y='70' font-size='46' text-anchor='middle'>❕❔</text></svg>">
 <style>
 :root{
   --ink:#2b2140;--ex:#ff5f3d;--ex-d:#c23214;--ym:#2aa7a0;--ym-d:#13716c;
@@ -133,7 +133,7 @@ h1{margin:0;color:#fff;font-size:clamp(30px,8.5vw,52px);line-height:1.08;text-sh
 
 <!-- ======= START ======= -->
 <section class="overlay" id="start">
-  <div class="mascot">❗</div>
+  <div class="mascot">❕❔</div>
   <h1>อัศเจรีย์ &amp; ไม้ยมก</h1>
   <p class="subtitle">เติมเครื่องหมายให้ถูกต้อง · ภาษาไทย ป.๑</p>
   <div class="panel">
@@ -150,10 +150,10 @@ h1{margin:0;color:#fff;font-size:clamp(30px,8.5vw,52px);line-height:1.08;text-sh
   </div>
   <div class="panel">
     <div class="rulecard"><span style="font-size:22px">📝</span><span>มีทั้งหมด <b>๑๐๐ ข้อ</b> สุ่มลำดับใหม่ทุกครั้งที่เล่น</span></div>
-    <div class="rulecard"><span style="font-size:22px">⏱</span><span>มีเวลา <b>๓๐ นาที</b> (๐.๕ ชั่วโมง) ต่อหนึ่งเกม</span></div>
+    <div class="rulecard"><span style="font-size:22px">⏱</span><span>มีเวลา <b>๑๑ นาที</b> ต่อหนึ่งเกม</span></div>
     <div class="rulecard"><span style="font-size:22px">🏁</span><span>จบเกมแล้วดูคะแนน เวลาที่ใช้ และรายการข้อที่ถูก–ข้อที่ผิด</span></div>
   </div>
-  <button class="bigbtn" id="playBtn">▶ เริ่มเล่น<small>๑๐๐ ข้อ · ๓๐ นาที</small></button>
+  <button class="bigbtn" id="playBtn">▶ เริ่มเล่น<small>๑๐๐ ข้อ · ๑๑ นาที</small></button>
   <div class="spacer"></div>
   <a class="hublink" href="../">← All games</a>
 </section>
@@ -163,7 +163,7 @@ h1{margin:0;color:#fff;font-size:clamp(30px,8.5vw,52px);line-height:1.08;text-sh
   <div class="top">
     <button class="iconbtn" id="homeBtn" aria-label="จบเกมแล้วดูผล">⬅</button>
     <div class="chip">ข้อที่ <span id="qNum">๑</span>/<span id="qTotal">๑๐๐</span></div>
-    <div class="chip clock" id="clock">30:00</div>
+    <div class="chip clock" id="clock">11:00</div>
     <button class="iconbtn" id="soundBtn" aria-label="เสียงเอฟเฟกต์">🔈</button>
     <button class="iconbtn" id="musicBtn" aria-label="เพลงประกอบ">🎵</button>
   </div>
@@ -350,7 +350,7 @@ const QUESTIONS=[].concat(
 
 /* ============ tuning ============ */
 const TOTAL=100;              /* ๑๐๐ ข้อ */
-const GAME_MS=30*60*1000;     /* ๐.๕ ชั่วโมง */
+const GAME_MS=11*60*1000;     /* ๑๑ นาที */
 
 /* ============ helpers ============ */
 const $=id=>document.getElementById(id);

@@ -176,7 +176,10 @@ order while a TNT fuse burns down. 1:30 of fuse, no per-stroke clock.
 ## Architecture of อัศเจรีย์&ไม้ยมก (Mark It)
 
 `bcc185-global/thai-exclaim-yamok/index.html` — fill the blank in a Thai sentence with
-either `!` (อัศเจรีย์) or `ๆ` (ไม้ยมก). 100 questions, 30 minutes, two choices, no lives.
+either `!` (อัศเจรีย์) or `ๆ` (ไม้ยมก). 100 questions, 11 minutes, two choices, no lives.
+The clock is deliberately shorter than the bank: 11 minutes over 100 items is about 6.6s each,
+pauses included, so finishing the set is the stretch goal and running out is the normal ending —
+which is why `finish()` reports `๔๒ / ๑๐๐ ข้อ` rather than treating a timeout as a loss.
 
 - `YAMOK` and `EXCLAIM` are 50 sentences each, kept apart so the balance stays auditable,
   concatenated into `QUESTIONS` and shuffled per game. `_` marks the blank, and every
