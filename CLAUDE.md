@@ -112,12 +112,26 @@ letting a fruit fall past.
 ## Architecture of 笔画英雄 (Stroke Hero)
 
 `bcc185-global/chinese-stroke-trace/index.html` — trace the strokes of a hanzi in the right
-order while a TNT fuse burns down. 7 minutes, no per-stroke clock.
+order while a TNT fuse burns down. 1:30 of fuse, no per-stroke clock.
 
-- `CHARS` is the single source of truth: each character lists its strokes as polylines in a
-  0..100 writing box, **in official stroke order (笔顺)** — the order is the thing being
-  taught, so never reorder a stroke to make it easier to draw. 五 is 横, 竖, 横折, 横.
-  Adding a character means adding an entry; nothing else is per-character.
+- `CHARS` is the single source of truth and is **generated — never hand-edit it**. Each
+  entry's `s` is that character's strokes as centre-line polylines in a 0..100 box, in
+  official stroke order (笔顺). It covers 一..十 plus the vocabulary from the child's P.1 HSK
+  worksheets (今天/明天/昨天, 叫, 名字, 学生, 学校, 老师, 回, 家, 爱, 开, 汉语, 号, 月);
+  `newGame()` draws one at random, so a game practises one character for its whole 90s.
+- The stroke data comes from the `hanzi-writer-data` npm package (Make Me a Hanzi, extracted
+  from Arphic fonts). To add characters, re-run the generator: install the package, take each
+  glyph's `medians`, map `x/1024*100` and `(900-y)/1024*100` (the dataset measures y upward,
+  the renderer flips it), scale into 7..93, simplify with Douglas–Peucker at ~1.1, and emit
+  the array. Do not draw strokes by hand — a hand count of 学 gives 7 and the real answer is
+  8, and a wrong order teaches the child the wrong thing. The data is redistributed under the
+  Arphic Public License; **`ARPHICPL.TXT` must stay beside `index.html`** and the attribution
+  comment must stay in the `<head>`.
+- Because that data carries no stroke names, `strokeInfo()` derives the Thai instruction from
+  the polyline itself: a big enough turn anywhere means "หักมุม" and no name, otherwise length
+  and direction pick 点/横/竖/撇/捺. It deliberately names nothing it cannot be sure of.
+- The model character stays in `#target` above the board. Only the on-board ghost fades with
+  the attempt count — never hide the model, a child cannot write what they cannot see.
 - Grading is a checkpoint walk, not a shape comparison. `resample()` lays even checkpoints
   along the stroke and `onMove` advances `tr.reached` only to the *next* one, testing it
   against the segment between the last two pointer samples. Because only the next checkpoint
@@ -128,13 +142,17 @@ order while a TNT fuse burns down. 7 minutes, no per-stroke clock.
   fat — it is a six-year-old's finger, and tightening it makes the game unplayable before it
   makes it instructive.
 - On acceptance the child's raw line is kept faint underneath and the **ideal** stroke is
-  stamped on top, so a finished character always reads as a real 五 no matter how wobbly the
-  tracing was. Don't "fix" this by rendering the raw line as the final art.
-- The guide fades with `guideLevel()` = attempt-1, capped at 2: dashed path + arrow, then a
-  faint ghost, then nothing but the numbered start dot. `arrowHead()` rotates onto the
+  stamped on top, so a finished character always reads as a real one no matter how wobbly
+  the tracing was. Don't "fix" this by rendering the raw line as the final art.
+- The guide fades with `guideLevel()` = attempt-1: dashed path + arrow, then a faint ghost,
+  then nothing but the numbered start dot. The cap is 2 only for characters of 6 strokes or
+  fewer; anything bigger keeps its ghost, because 10 strokes from memory is not a reasonable
+  ask of a six-year-old. `arrowHead()` rotates onto the
   stroke's **last** segment, which is what makes 横折 point down instead of right. An SVG
   `<marker>` was tried first and is the wrong tool: `markerUnits` either scales it by
   stroke-width into something enormous or lands it on top of its own stroke, invisible.
+  `arrowHead()` also scales itself down by stroke length, because at full size it is longer
+  than a 点 and swallows the stroke it is pointing along (六 starts with one).
 - The fuse is one path whose length 0 is the bomb and whose far end is the free tip, so the
   burn is just `stroke-dasharray` cut at `FUSE_L * fraction` with the spark placed by
   `getPointAtLength()`. `buildFuse()` derives the coil's start radius from the lead point, so
@@ -148,6 +166,11 @@ order while a TNT fuse burns down. 7 minutes, no per-stroke clock.
 - Both SVGs keep a square-ish viewBox with the default `xMidYMid meet`, so `toUnits()` maps a
   touch by `min(width,height)` around the centre. That mapping is what makes the board
   resolution- and rotation-independent; don't swap it for `width`-only scaling.
+- `FUSE_MS` (90s) and `targetFor()` are balanced against each other and against the pause
+  after a finished character. The target scales with stroke count — 3 good copies for 5
+  strokes or fewer, 2 above that — so 爱 (10 strokes) stays as winnable in 90 seconds as 二.
+  Stretching the fuse without revisiting the target, or vice versa, makes the game either
+  trivial or unwinnable.
 - Persisted keys: `cst_best` (best total), `cst_sound`, `cst_music`.
 
 ## Adding a game

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#8a1f1f">
 <title>笔画英雄 · Stroke Hero</title>
+<!-- Stroke-order data derived from hanzi-writer-data (https://github.com/chanind/hanzi-writer-data),
+     from the Make Me a Hanzi project (https://github.com/skishore/makemeahanzi), extracted from fonts
+     by Arphic Technology Co., Ltd. Redistributed under the Arphic Public License — see ARPHICPL.TXT. -->
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧨</text></svg>">
 <style>
 :root{
@@ -83,6 +86,10 @@ h1{margin:0;font-size:clamp(28px,8vw,48px);line-height:1.1;
 .bombmeta{flex:none;color:#fff;font-weight:900;font-size:clamp(11px,3vw,14px);opacity:.9;text-align:center;line-height:1.25}
 
 /* ---------- writing board ---------- */
+.target{flex:none;display:flex;align-items:baseline;gap:9px;line-height:1;font-weight:900}
+.target .t-hz{font-size:clamp(21px,6.2vw,30px);color:var(--red)}
+.target .t-py{font-size:clamp(13px,3.5vw,17px);color:#8a74ad}
+.target .t-th{font-size:clamp(13px,3.5vw,17px);color:var(--ink)}
 #boardWrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;position:relative}
 #paper{width:100%;height:100%;touch-action:none;cursor:crosshair}
 .hintline{flex:none;text-align:center;font-weight:900;line-height:1.25;font-size:clamp(12px,3.3vw,16px);color:var(--ink)}
@@ -122,18 +129,19 @@ h1{margin:0;font-size:clamp(28px,8vw,48px);line-height:1.1;
 <section class="overlay" id="start">
   <div class="mascot">🧨</div>
   <h1>笔画英雄<br>Stroke Hero</h1>
-  <p class="subtitle">ลากเส้นเขียนอักษรจีน <span class="hz">五</span> (wǔ) = ห้า</p>
+  <p class="subtitle">ลากเส้นเขียนอักษรจีน · ตัวเลขและคำศัพท์ ป.1 HSK</p>
   <div class="panel">
     <div class="tip">
       <div class="row">🖊 <span>ลากนิ้วตามเส้นสีส้ม <b>ทีละเส้น</b> ตามลำดับที่ถูกต้อง</span></div>
       <div class="row">🟢 <span>เริ่มลากจาก <b>จุดสีเขียว</b> ทุกครั้ง ไปจนสุดปลายเส้น</span></div>
-      <div class="row">💯 <span>เขียนครบ 4 เส้น จะได้คะแนนความแม่นของลายเส้น</span></div>
+      <div class="row">💯 <span>เขียนครบทุกเส้น จะได้คะแนนความแม่นของลายเส้น</span></div>
       <div class="row">👻 <span>เขียนรอบต่อไปเส้นนำจะจางลง รอบที่ 3 ต้องเขียนจากความจำ</span></div>
-      <div class="row">🧨 <span>มีเวลา <b>7 นาที</b> ก่อนชนวนจะไหม้หมดแล้วระเบิด</span></div>
-      <div class="row">✂️ <span>เขียนสวยเกิน 70 คะแนน ครบ 5 ครั้ง = <b>ตัดชนวนสำเร็จ!</b></span></div>
+      <div class="row">🎲 <span>ทุกครั้งที่เริ่มเล่น จะสุ่มอักษรจีนมาให้เขียน 1 ตัว จาก 30 ตัว</span></div>
+      <div class="row">🧨 <span>มีเวลา <b>1 นาที 30 วินาที</b> ก่อนชนวนจะไหม้หมดแล้วระเบิด</span></div>
+      <div class="row">✂️ <span>เขียนสวยเกิน 70 คะแนน ครบตามเป้า = <b>ตัดชนวนสำเร็จ!</b></span></div>
     </div>
   </div>
-  <button class="bigbtn" id="playBtn">▶ เริ่มเล่น<small>ชนวน 7 นาที</small></button>
+  <button class="bigbtn" id="playBtn">▶ เริ่มเล่น<small>ชนวน 1:30</small></button>
   <div class="spacer"></div>
   <a class="hublink" href="../">← All games</a>
 </section>
@@ -192,11 +200,12 @@ h1{margin:0;font-size:clamp(28px,8vw,48px);line-height:1.1;
           </g>
         </svg>
       </div>
-      <div class="clock" id="clock">7:00</div>
+      <div class="clock" id="clock">1:30</div>
       <div class="bombmeta">ชนวนไหม้เข้าหาระเบิด · <span id="defuseLbl">ตัดชนวนอีก 5 ตัว</span></div>
     </section>
 
     <section id="writePane">
+      <div class="target" id="target"></div>
       <div id="boardWrap">
         <svg id="paper" viewBox="0 0 100 100">
           <g id="grid">
@@ -242,27 +251,54 @@ h1{margin:0;font-size:clamp(28px,8vw,48px);line-height:1.1;
 
 <script>
 /* ============ data: characters to write ============
-   One entry per character. Every stroke is a polyline in a 0..100 writing box,
-   listed in the official stroke order (笔顺) — the order IS the teaching, so never
-   reorder these to make the drawing easier.
-   五 = 4 strokes: 横 (top bar), 竖 (vertical through to the base), 横折 (bar that
-   folds down on the right), 横 (base bar). */
+   `s` holds a character's strokes as centre-line polylines in a 0..100 writing box,
+   in official stroke order (笔顺) — the order IS the teaching, so never reorder them.
+   GENERATED — do not hand-edit. The medians come from hanzi-writer-data (the Make Me a
+   Hanzi project, extracted from Arphic fonts), remapped with y -> 900-y, scaled into
+   7..93 of the box and simplified. Licence: ARPHICPL.TXT beside this file.
+   The set is 一..十 plus the vocabulary from the P.1 HSK worksheets. One character is
+   drawn at random when a game starts. */
 const CHARS=[
- {hz:"五",py:"wǔ",th:"ห้า",num:"5️⃣",
-  strokes:[
-   {cn:"横",py:"héng",   th:"เส้นนอน ลากจากซ้ายไปขวา",        pts:[[16,20],[84,20]]},
-   {cn:"竖",py:"shù",    th:"เส้นตั้ง ลากจากบนลงล่าง",          pts:[[44,20],[32,84]]},
-   {cn:"横折",py:"héngzhé",th:"ลากไปขวา แล้วหักลงล่าง",        pts:[[26,54],[78,54],[78,84]]},
-   {cn:"横",py:"héng",   th:"เส้นนอนล่าง ลากจากซ้ายไปขวา",     pts:[[14,84],[86,84]]},
-  ]},
+ {hz:"一",py:"yī",th:"หนึ่ง",s:[[[17.2,49.6],[23.2,51.3],[76.5,46.1],[84.3,48.9]]]},
+ {hz:"二",py:"èr",th:"สอง",s:[[[31.6,33.3],[39.4,33.8],[68.6,29.8]],[[17.6,64.2],[23.4,65.8],[76.1,60.5],[83.9,63.3]]]},
+ {hz:"三",py:"sān",th:"สาม",s:[[[33.5,27.6],[41.9,28.2],[67.6,24.5]],[[34.8,48.4],[59.7,45.4],[65.8,46.3]],[[17.7,69.8],[23.4,70.9],[78.1,65.5],[87.2,68]]]},
+ {hz:"四",py:"sì",th:"สี่",s:[[[18.1,31.7],[22.9,38.2],[27.5,69.2]],[[22.7,32.6],[26.1,33.8],[66.8,28],[74.3,27.7],[77,29],[79.7,33.2],[70.4,70.1]],[[38.7,33.3],[41.3,35.6],[39.5,43.8],[36.5,50.8],[32,56]],[[51.5,31.3],[55,33.5],[55.6,49.6],[60.6,51.3],[68.5,50.8]],[[29.1,64.4],[30.9,65.7],[61.7,63.4],[66.3,64.9]]]},
+ {hz:"五",py:"wǔ",th:"ห้า",s:[[[32.5,24.3],[40.6,25],[70.2,21]],[[45.6,26.9],[48.1,29.4],[47.6,33.3],[39.8,66.2],[37.4,68.5]],[[29.9,46.1],[36,46.5],[58.7,42.6],[61.9,43.4],[64.5,46.1],[59,65.8],[56.7,67.6]],[[12.3,72.7],[18.6,74.4],[42.2,70.1],[61.9,69.1],[78.8,69.7],[88.1,73.3]]]},
+ {hz:"六",py:"liù",th:"หก",s:[[[44,19.1],[51.6,23.4],[54.7,27.7]],[[17.5,44.4],[22.5,45.3],[74.6,39.2],[84.1,41.1]],[[37.2,53.4],[39.2,57.6],[36.1,62.3],[27.9,70.4],[20.6,74.4]],[[58.3,54.6],[70.2,67],[73.3,74.4]]]},
+ {hz:"七",py:"qī",th:"เจ็ด",s:[[[15.5,54],[21.4,55],[71.4,42.6],[81.1,43.9]],[[37.6,19.6],[42.6,23.7],[41.2,55.1],[43.2,71.6],[52.7,74.9],[72.8,73.2]]]},
+ {hz:"八",py:"bā",th:"แปด",s:[[[34.8,43.1],[37.1,47.2],[31.4,57.1],[24.1,65.3],[14.5,72.3]],[[45,24.2],[51.1,28.8],[61.2,50.8],[70.4,63.5],[89.1,70.2]]]},
+ {hz:"九",py:"jiǔ",th:"เก้า",s:[[[40.8,14.7],[44.9,18.3],[42.6,39.3],[38.4,52.4],[29.3,66.5],[21.3,73.9],[13.6,78.5]],[[19.8,42.9],[26.1,44],[56.3,35.5],[60.6,35.6],[56.5,53.3],[55.4,65.6],[57.6,73.6],[64,78],[74.3,79],[84,76],[85.3,74.4],[86.4,60.2]]]},
+ {hz:"十",py:"shí",th:"สิบ",s:[[[16.2,45.5],[21.9,47.1],[75.8,40.2],[85.3,42.6]],[[45.3,14.5],[50.8,18.2],[49.6,85.4]]]},
+ {hz:"月",py:"yuè",th:"เดือน",s:[[[35.5,17.7],[38.8,20.3],[39.5,25.1],[37.7,53.9],[31.9,68.4],[19.2,81.2]],[[41.9,18.4],[43,19.4],[49.2,18.6],[60.2,15.7],[64.2,18.9],[64.4,74.8],[62.8,77.9],[52.2,73.9]],[[42,37.1],[56.4,35.2]],[[40.5,51.7],[56.4,49.7]]]},
+ {hz:"今",py:"jīn",th:"นี้ (今天 = วันนี้)",s:[[[45,12.1],[47.8,15.9],[38.8,33],[26.4,47.5],[12,58.5]],[[49.8,21.3],[57.7,31.9],[72.4,46.6],[89.9,50.2]],[[43.7,40.1],[51.3,47.3]],[[29.8,60.2],[35,61.7],[56.6,56.3],[60.9,57.7],[61.1,60],[48.7,85.4]]]},
+ {hz:"天",py:"tiān",th:"วัน",s:[[[34.4,24],[40.8,24.6],[68.1,20.1]],[[22,47.2],[27,47.8],[69.9,41.4],[77.5,42.9]],[[43.8,26.8],[48.2,29.4],[46.1,48.9],[42.6,60.1],[35.6,69.3],[18.3,77.3]],[[49.4,46.4],[57.1,59.9],[67,72.3],[71.8,76],[86.5,79.6]]]},
+ {hz:"明",py:"míng",th:"สว่าง (明天 = พรุ่งนี้)",s:[[[19.8,23.5],[22.5,27.3],[22.2,59.9]],[[23.9,24],[25.5,24.8],[36.4,22.3],[39.8,24.9],[39,59.4]],[[25.1,40.5],[29.7,38.5],[33.5,38.7]],[[24.8,55],[26.2,53.6],[36.1,52.4]],[[52,17.8],[55.4,20.9],[55.8,26.7],[52.9,55.9],[45.6,71.4],[39.6,78.3],[33.3,82.8]],[[58.9,21.3],[70.8,17.2],[74.7,20.3],[75.7,75.2],[73.7,78.2],[63.6,73.5]],[[57.9,35.7],[69.5,33.8]],[[56.2,51.1],[69.8,49.2]]]},
+ {hz:"昨",py:"zuó",th:"วาน (昨天 = เมื่อวาน)",s:[[[17.9,26.1],[20.8,31.7],[20.8,64.6]],[[22.5,27.2],[32.3,24.9],[36,26.7],[35.6,65.3]],[[23.5,45],[26.5,43.1],[31.9,43]],[[23,62.1],[31.9,59.7]],[[53.7,11.2],[57,14.9],[55.3,19.9],[47.3,35.6],[39.8,45.4]],[[50.8,33.7],[81.2,27.7]],[[57.1,34.4],[59.8,37.2],[58.2,78.6],[59.3,86]],[[62.4,46.8],[78.1,43.7]],[[61.8,61.2],[80.1,58.7]]]},
+ {hz:"叫",py:"jiào",th:"เรียก, ชื่อ",s:[[[20.1,33.2],[23,36.9],[26.1,57.5]],[[24.9,33.8],[36.6,31.4],[40.8,34],[38.3,45],[36.2,46.8]],[[27.8,50.2],[41.5,49.1]],[[50.7,26.1],[53.9,30.9],[53.1,48.7],[70.1,44.6],[71.3,43.1]],[[70.4,14.6],[74.4,17.8],[74.7,19.8],[73.8,85.2]]]},
+ {hz:"名",py:"míng",th:"ชื่อ",s:[[[48.7,13],[50.4,16.9],[44.6,25.4],[36.8,33],[27.6,38.5]],[[47,26.1],[60.3,23.6],[64.7,24.8],[57.6,36.1],[41.3,54.3],[22.1,69.9],[11.1,76.3]],[[36.8,35.2],[43.4,40.6],[44.9,43.5]],[[37.8,60.7],[41.2,64.6],[44,81.7]],[[42.9,60.5],[44.2,61.6],[69.2,58.1],[72.6,61.3],[68.8,71.6],[66.2,73.3]],[[45.8,79.4],[46.8,78.1],[65.2,75.9],[72.2,76.8]]]},
+ {hz:"字",py:"zì",th:"ตัวอักษร",s:[[[43.8,11.7],[51.2,15.4],[54.1,18.9]],[[27.5,24.6],[28.2,27.4],[22.7,41.1]],[[30.2,29.9],[47.8,26.1],[69.2,23.7],[72.8,24.9],[74.4,27.4],[68.3,34.5]],[[34.7,39.3],[39.3,40.4],[54.1,35.9],[57.2,36.4],[59.2,38.5],[50.7,48.1]],[[47.2,47.5],[50.3,52.1],[51.7,57.8],[52.3,71],[50.9,78.3],[48.8,81.2],[37.7,75.4]],[[18.4,58.6],[23.5,60.1],[76,54.3],[83.2,56.6]]]},
+ {hz:"学",py:"xué",th:"เรียน",s:[[[31.9,21.7],[39,29.8]],[[44.5,16.9],[50.5,25]],[[64.9,14.7],[66.8,17.6],[56.6,28.6]],[[24.8,34.9],[25.5,38.5],[21.7,45.3],[21.4,49.7]],[[27.6,36.9],[30.4,37.9],[56.2,33.7],[70.7,32.4],[74.2,33.4],[76,36.1],[68.3,43.2]],[[35.1,46.5],[39.2,47.6],[53.8,43],[56.8,43.4],[58.7,45.9],[50.2,55.2]],[[48.2,55.2],[51.8,62.7],[51.3,78.1],[49.3,81.2],[40.3,76.6]],[[21.1,61.5],[26.4,63],[75.4,57.7],[82.2,60.1]]]},
+ {hz:"生",py:"shēng",th:"เกิด (学生 = นักเรียน)",s:[[[32.1,28.5],[35.1,31.9],[33,38.2],[27.7,47.3],[21.4,53.9]],[[33.9,42.8],[49.2,41.3],[64.9,37.6],[70,38]],[[35.4,58.7],[42,59.2],[66,55.3]],[[47.8,13.7],[52.2,18.8],[50.5,72.9],[48.8,74.7]],[[18.8,79.3],[23.6,80.3],[75.1,74.6],[84.5,76.7]]]},
+ {hz:"校",py:"xiào",th:"โรงเรียน (学校)",s:[[[17,39.2],[22,39.2],[41.6,34]],[[29.4,14.1],[33.7,19.3],[30.9,83.8]],[[30.8,39],[28.8,47.1],[25.8,52.7],[12.8,70]],[[34.6,48.4],[40.2,55.1]],[[55.8,16.4],[64.3,21.9]],[[48.1,32.5],[54.1,32.9],[76,28.4]],[[50.3,40],[51.8,42.4],[44,52.4]],[[65.5,38.5],[74.7,43.3],[77.4,46.5]],[[61.8,47.2],[64.8,50.5],[59.3,65.5],[50.5,73.2],[39.1,76.3]],[[48.6,54.2],[51.8,55.8],[62,67.9],[71.4,76.2],[75,78.1],[86.8,79.6]]]},
+ {hz:"老",py:"lǎo",th:"แก่ (老师 = คุณครู)",s:[[[33.8,30.3],[40.8,30.7],[56.4,27.7],[60.9,28.2]],[[45.2,11.9],[49.3,15.3],[48.2,39.2],[46.6,41.2]],[[15,47.5],[19.8,48.2],[77,39.5],[85.3,41]],[[67.6,17.5],[70.1,23.2],[54.8,44.6],[32.1,65.9],[17.8,74.9]],[[71.8,55],[67,54.3],[47.2,63.6]],[[42.9,51.9],[45.2,55.9],[45.5,74.3],[50.1,78.6],[58.9,80],[70.9,77.5],[74,74.9],[73.6,65.5]]]},
+ {hz:"师",py:"shī",th:"ครู",s:[[[22.5,30],[25.1,33.5],[24.5,56.2]],[[35.1,20.9],[38.9,25],[37.3,54],[31.5,68.6],[19.5,80.4]],[[47.6,26.1],[51.7,26.7],[74.2,22.3],[79.7,22.6]],[[46.2,41],[48.9,44.5],[47.8,63]],[[50.5,41.5],[52.4,42.5],[73,39.2],[75.5,40.1],[76.8,54.5],[75.5,59.4],[66.3,57.8]],[[58,28.2],[61.7,30],[61.8,31.9],[61,85.6]]]},
+ {hz:"回",py:"huí",th:"กลับ",s:[[[19.3,27.2],[24.2,33.5],[27.3,64.1],[29.3,72.1]],[[24.6,28.1],[28.8,29.9],[71.1,24.6],[76,27],[76.9,28.9],[74.3,56],[72.7,64.4],[70.4,68.4],[70.4,73.9]],[[37.5,40.7],[39.9,42.8],[42.9,56.9]],[[42.9,43.2],[56.7,40.3],[59.1,42.7],[57,49.3],[54.8,50.8]],[[44.4,55.4],[53.4,53],[59.2,53.7]],[[31.3,69.5],[32.4,68.2],[67.2,64.9]]]},
+ {hz:"家",py:"jiā",th:"บ้าน",s:[[[44.9,10.7],[54.3,16.7]],[[26,23.3],[26.7,27.4],[22.9,34],[22.5,38.4]],[[29.2,26.3],[33.9,27.2],[69.5,21.4],[74.1,24.9],[68,32.5]],[[35.1,36.4],[60.8,33.9]],[[46.6,40.3],[43.8,40.4],[35.6,48.2],[25.8,53.1]],[[41.8,46.1],[45.9,47.9],[51.4,53.9],[54.3,62.3],[54.5,70.5],[53.1,77.9],[50.3,82.8],[39.4,78.8]],[[43.2,48.2],[43.6,51.3],[41,54.1],[27.1,62.8]],[[49.7,54.6],[48.7,59.2],[41.6,66],[32.7,72.3],[22.9,76.7]],[[62.9,40.8],[64.6,43.7],[54.2,53.6]],[[53.9,54.1],[63.6,64.1],[75.5,72.4],[88.9,73]]]},
+ {hz:"爱",py:"ài",th:"รัก",s:[[[59.7,17.1],[54.1,15.7],[35.4,21.9]],[[32.5,26.4],[39.1,33]],[[45.3,24.6],[50,30.5]],[[62.4,20.8],[64,23.5],[56,32]],[[24.7,36.8],[25.6,39.8],[21.4,48.8],[21.1,52.8]],[[27.8,42.2],[53.5,36.6],[72.9,35.2],[75.1,38.2],[68.6,44.7]],[[30.8,50.1],[35.3,50.7],[57.7,46.1],[63.6,46.3]],[[43.5,40.1],[45.9,43.6],[37.8,60.5],[29,71.8],[19.4,78.7]],[[41.4,59.5],[55.2,56],[58,58.7],[54,69],[48.2,75.9],[41.4,79.3],[29.3,81.7]],[[39.8,63.4],[45.5,66],[64.3,80.4],[67.5,81.7],[82.4,82.1]]]},
+ {hz:"开",py:"kāi",th:"เปิด",s:[[[33.5,25.4],[39.8,26.1],[67.4,21.7]],[[15.2,50.6],[20.9,52.1],[77,45.4],[84.8,47.8]],[[35.5,33.3],[39,36.6],[37,60.6],[30.6,72.9],[23,79.1]],[[54.7,26],[59.3,29.6],[59.3,85.5]]]},
+ {hz:"汉",py:"hàn",th:"จีน (汉语 = ภาษาจีน)",s:[[[26.4,18.2],[33.1,22.1],[35.6,25.5]],[[18.1,34.2],[26.7,41.3]],[[23.6,79.6],[22.4,72.4],[35.2,47.8]],[[38.2,32.9],[43.5,33.8],[62.3,29.8],[66.7,31.5],[62.1,47.6],[54.7,60.9],[46.3,69.1],[31.9,77.1]],[[39.5,42.6],[44.5,46],[58.5,63.6],[68.5,72.9],[87.9,77.5]]]},
+ {hz:"语",py:"yǔ",th:"ภาษา",s:[[[26.7,17.5],[34.6,21.9],[36.6,24.8]],[[10.9,45.3],[14.3,45.8],[27.2,40.9],[30.4,41],[29.2,70.6],[32.5,69.7],[40.9,62.6]],[[48.2,22.9],[55.3,23.4],[74.9,20.3]],[[55.8,25.6],[58.7,27.9],[55,47.6],[53.4,49.7]],[[46.8,37.4],[68.7,34.8],[71,37],[68.4,45.8],[66,48]],[[37.3,53],[42,53.6],[77.9,48.7],[85.2,50]],[[45.9,60.4],[48.6,62.9],[51.7,81.6]],[[51.3,61],[52.5,61.9],[70.7,59],[73,61.3],[70.5,70.2],[68.3,71.2]],[[53.4,77.6],[54.5,76.4],[67.5,74.4],[74.3,75.1]]]},
+ {hz:"号",py:"hào",th:"วันที่, เลขที่",s:[[[33.2,19.6],[36.3,23],[39.6,37.9]],[[38.3,19.8],[39.7,20.8],[59.7,17.6],[62.6,20.4],[60,28],[57.7,29.7]],[[41.1,35.9],[42.5,34.5],[57.6,32],[63.4,32.6]],[[17,46.2],[22.3,47],[73.1,41],[81.7,42.7]],[[41.8,46.1],[44.3,48.2],[41.3,57.3],[57.9,54.8],[61.9,57.3],[59.8,68.6],[54.4,78.6],[51.5,80.5],[43.3,73.9]]]},
 ];
 
 /* ============ tuning ============ */
-const FUSE_MS=7*60*1000;   /* 7 minutes of fuse, then it blows */
+const FUSE_MS=90*1000;     /* 1:30 of fuse, then it blows */
 const TOL=10.5;            /* how far off the line a finger may wander (0..100 units) */
 const NEED=.88;            /* share of the stroke that must be covered to accept it */
 const GOOD=70;             /* a "well written" character */
-const TARGET=5;            /* this many good ones cuts the fuse = win */
+/* how many good copies cut the fuse — fewer for a character with more strokes,
+   so 爱 (10 strokes) stays as reachable in 90s as 二 (2) */
+const targetFor=ch=>ch.s.length<=5?3:2;
 
 /* ============ tiny helpers ============ */
 const $=id=>document.getElementById(id);
@@ -438,11 +474,12 @@ function renderFuse(frac){
 }
 
 /* ============ state ============ */
-const CH=CHARS[0];
-const game={active:false,endsAt:0,startedAt:0,scores:[],good:0,total:0,attempt:0,lastClock:"",rafId:0};
+let CH=CHARS[0];
+const game={target:3,active:false,endsAt:0,startedAt:0,scores:[],good:0,total:0,attempt:0,lastClock:"",rafId:0};
 const tr={i:0,reached:0,dev:0,devN:0,retries:0,drawing:false,busy:false,ink:[],scores:[],cp:[]};
 let best=+(localStorage.getItem("cst_best")||0);
-const guideLevel=()=>clamp(game.attempt-1,0,2);
+/* a 10-stroke character is too much to ask from memory, so it keeps a faint ghost */
+const guideLevel=()=>clamp(game.attempt-1,0,CH.s.length<=6?2:1);
 
 /* ============ board drawing ============ */
 function toUnits(e){
@@ -460,20 +497,41 @@ function idealPath(pts,color,w,extra){
 function arrowHead(pts,color){
   const b=pts[pts.length-1],a=pts[pts.length-2];
   const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+  /* shrink the head on a short stroke — at full size it swallows a 点 whole */
+  const k=clamp(segLens(pts).reduce((x,y)=>x+y,0)/45,.42,1);
   return '<path d="M-4.4 -4.6 L5.4 0 L-4.4 4.6 Z" fill="'+color+
-         '" transform="translate('+b[0]+','+b[1]+') rotate('+ang.toFixed(1)+')"/>';
+         '" transform="translate('+b[0]+','+b[1]+') rotate('+ang.toFixed(1)+') scale('+k.toFixed(2)+')"/>';
+}
+/* the generated data carries no stroke names, so describe a stroke from its own
+   geometry — a direction the child can act on beats a label that might be wrong */
+function strokeInfo(pts){
+  const a=pts[0],b=pts[pts.length-1],len=segLens(pts).reduce((x,y)=>x+y,0);
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  let turn=0;
+  for(let i=2;i<pts.length;i++){
+    const a1=Math.atan2(pts[i-1][1]-pts[i-2][1],pts[i-1][0]-pts[i-2][0]);
+    const a2=Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0]);
+    let d=Math.abs(a2-a1);if(d>Math.PI)d=2*Math.PI-d;
+    if(d>turn)turn=d;
+  }
+  if(turn>1.0)return{cn:"",th:"ลากตามเส้น แล้วหักมุมตามรูป"};
+  if(len<13)return{cn:"点",th:"จุด ลากสั้น ๆ ตามหัวลูกศร"};
+  if(Math.abs(dx)>3*Math.abs(dy))return{cn:"横",th:"เส้นนอน ลากจากซ้ายไปขวา"};
+  if(Math.abs(dy)>3*Math.abs(dx))return{cn:"竖",th:"เส้นตั้ง ลากจากบนลงล่าง"};
+  if(dx<0)return{cn:"撇",th:"ลากเฉียงลงไปทางซ้าย"};
+  return{cn:"捺",th:"ลากเฉียงลงไปทางขวา"};
 }
 function renderGhost(){
   const lvl=guideLevel();
   $("ghost").innerHTML = lvl>=2 ? "" :
-    CH.strokes.map(s=>idealPath(s.pts,"#2b2140",7,'opacity="'+(lvl===0?.1:.055)+'"')).join("");
+    CH.s.map(st=>idealPath(st,"#2b2140",7,'opacity="'+(lvl===0?.1:.055)+'"')).join("");
 }
 function renderStrokeGuide(){
-  const st=CH.strokes[tr.i],lvl=guideLevel(),p0=st.pts[0];
+  const st=CH.s[tr.i],lvl=guideLevel(),p0=st[0];
   let h="";
   if(lvl===0){
-    h+=idealPath(st.pts,"#ff8a3d",7,'opacity=".5" stroke-dasharray="7 5"');
-    h+=arrowHead(st.pts,"#ff6a00");
+    h+=idealPath(st,"#ff8a3d",7,'opacity=".5" stroke-dasharray="7 5"');
+    h+=arrowHead(st,"#ff6a00");
   }
   h+='<circle cx="'+p0[0]+'" cy="'+p0[1]+'" r="4.6" fill="none" stroke="#20c46a" stroke-width="1.6">'
    +  '<animate attributeName="r" values="4.6;11" dur="1.2s" repeatCount="indefinite"/>'
@@ -483,8 +541,8 @@ function renderStrokeGuide(){
   $("guide").innerHTML=h;
 }
 function renderPips(){
-  $("pips").innerHTML=CH.strokes.map((s,i)=>'<span class="pip'+(i<tr.i?" on":"")+'"></span>').join("")
-    +'<span style="margin-left:4px">'+tr.i+"/"+CH.strokes.length+" เส้น</span>";
+  $("pips").innerHTML=CH.s.map((s,i)=>'<span class="pip'+(i<tr.i?" on":"")+'"></span>').join("")
+    +'<span style="margin-left:4px">'+tr.i+"/"+CH.s.length+" เส้น</span>";
 }
 function setHint(main,sub,bad){
   const h=$("hint");
@@ -493,8 +551,8 @@ function setHint(main,sub,bad){
   if(bad){void h.offsetWidth;h.classList.add("bad")}
 }
 function strokePrompt(){
-  const st=CH.strokes[tr.i];
-  setHint('เส้นที่ <b>'+(tr.i+1)+"/"+CH.strokes.length+'</b> · <span class="hz">'+st.cn+"</span> "+st.py,st.th);
+  const inf=strokeInfo(CH.s[tr.i]);
+  setHint('เส้นที่ <b>'+(tr.i+1)+"/"+CH.s.length+"</b>"+(inf.cn?' · <span class="hz">'+inf.cn+"</span>":""),inf.th);
 }
 
 /* ============ one attempt at the character ============ */
@@ -509,11 +567,11 @@ function newChar(){
   beginStroke();
 }
 function beginStroke(){
-  const st=CH.strokes[tr.i];
-  tr.cp=resample(st.pts,2.2);
+  const st=CH.s[tr.i];
+  tr.cp=resample(st,2.2);
   tr.reached=0;tr.dev=0;tr.devN=0;tr.retries=0;tr.drawing=false;tr.ink=[];
   renderStrokeGuide();renderPips();strokePrompt();
-  if(guideLevel()<2)speak(st.th);
+  if(guideLevel()<2)speak(strokeInfo(st).th);
 }
 
 /* ---------- tracing ---------- */
@@ -522,7 +580,7 @@ function onDown(e){
   e.preventDefault();
   const p=toUnits(e);
   if(Math.hypot(p[0]-tr.cp[0][0],p[1]-tr.cp[0][1])>TOL*1.7){
-    setHint("เริ่มจาก <b>จุดสีเขียว</b> นะ 🟢",CH.strokes[tr.i].th,true);
+    setHint("เริ่มจาก <b>จุดสีเขียว</b> นะ 🟢",strokeInfo(CH.s[tr.i]).th,true);
     sfx("bad");return;
   }
   tr.drawing=true;tr.ink=[p];tr.reached=0;tr.dev=0;tr.devN=0;
@@ -536,9 +594,9 @@ function onMove(e){
   if(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.6)return;
   /* walk the checkpoints in order: only the next one can be claimed, so tracing
      backwards or jumping ahead never counts */
-  const st=CH.strokes[tr.i];
+  const st=CH.s[tr.i];
   while(tr.reached<tr.cp.length-1&&distToSeg(tr.cp[tr.reached+1],prev,p)<=TOL)tr.reached++;
-  tr.dev+=distToPoly(p,st.pts);tr.devN++;
+  tr.dev+=distToPoly(p,st);tr.devN++;
   tr.ink.push(p);
   $("live").setAttribute("d",pathD(tr.ink));
 }
@@ -549,14 +607,14 @@ function onUp(e){
   judgeStroke();
 }
 function judgeStroke(){
-  const st=CH.strokes[tr.i],cov=tr.reached/(tr.cp.length-1);
+  const st=CH.s[tr.i],cov=tr.reached/(tr.cp.length-1);
   if(cov<NEED){
     if(tr.devN>3)tr.retries++;
     const live=$("live");
     live.setAttribute("stroke","#e6483c");
     setTimeout(()=>{live.removeAttribute("d");live.setAttribute("stroke","#3f8cff")},320);
     sfx("bad");buzz(40);
-    setHint(cov<.25?"ลากตามเส้นให้ยาวกว่านี้นะ":"เกือบแล้ว! ลากให้ถึง <b>ปลายเส้น</b>",st.th,true);
+    setHint(cov<.25?"ลากตามเส้นให้ยาวกว่านี้นะ":"เกือบแล้ว! ลากให้ถึง <b>ปลายเส้น</b>",strokeInfo(st).th,true);
     return;
   }
   const meanDev=tr.devN?tr.dev/tr.devN:TOL;
@@ -566,13 +624,13 @@ function judgeStroke(){
   /* keep the child's own line faint underneath, then stamp the correct stroke on top
      so the finished character always ends up looking like a real 五 */
   $("inked").innerHTML+=idealPath(tr.ink,"#3f8cff",6,'opacity=".28"');
-  $("written").innerHTML+='<path d="'+pathD(st.pts)+'" fill="none" stroke="#2b2140" stroke-width="7"'
+  $("written").innerHTML+='<path d="'+pathD(st)+'" fill="none" stroke="#2b2140" stroke-width="7"'
     +' stroke-linecap="round" stroke-linejoin="round" opacity="0">'
     +'<animate attributeName="opacity" values="0;1" dur=".25s" fill="freeze"/></path>';
   $("live").removeAttribute("d");
   sfx("stroke");buzz(12);
   tr.i++;
-  if(tr.i>=CH.strokes.length){renderPips();$("guide").innerHTML="";charDone()}
+  if(tr.i>=CH.s.length){renderPips();$("guide").innerHTML="";charDone()}
   else beginStroke();
 }
 
@@ -590,21 +648,21 @@ function charDone(){
     +'<div class="rs">'+sc+'<span style="font-size:.45em"> คะแนน</span></div>'
     +'<div class="rtxt">'+msg+"</div>";
   $("rescard").hidden=false;
-  setHint("เขียน <b>"+CH.hz+"</b> ครบ 4 เส้นแล้ว!",CH.py+" · "+CH.th);
+  setHint("เขียน <b>"+CH.hz+"</b> ครบทุกเส้นแล้ว!",CH.py+" · "+CH.th);
   sfx(sc>=GOOD?"good":"stroke");
   if(sc>=GOOD)burst(10);
   speak(CH.hz,"zh-CN",zhVoice,.75);
   setTimeout(()=>{if(game.active)speak(CH.th)},1200);
-  const won=game.good>=TARGET;
+  const won=game.good>=game.target;
   setTimeout(()=>{
     if(!game.active)return;
     if(won)defuse();else newChar();
-  },won?1500:2200);
+  },won?1300:1500);
 }
 function updateHud(){
   $("doneLbl").textContent=game.total;
   $("scoreLbl").textContent=game.scores.reduce((a,b)=>a+b,0);
-  const left=Math.max(0,TARGET-game.good);
+  const left=Math.max(0,game.target-game.good);
   $("defuseLbl").textContent=left?"ตัดชนวนอีก "+left+" ตัว":"ตัดชนวนได้แล้ว!";
 }
 
@@ -645,6 +703,10 @@ function defuse(){
 
 /* ============ start / finish ============ */
 function newGame(){
+  CH=CHARS[Math.floor(Math.random()*CHARS.length)];
+  game.target=targetFor(CH);
+  $("target").innerHTML='<span class="t-hz hz">'+CH.hz+'</span><span class="t-py">'+CH.py
+    +'</span><span class="t-th">'+CH.th+'</span>';
   game.active=true;game.scores=[];game.good=0;game.total=0;game.attempt=0;game.lastClock="";
   game.startedAt=performance.now();game.endsAt=game.startedAt+FUSE_MS;
   $("start").hidden=true;$("end").hidden=true;$("game").hidden=false;
@@ -671,12 +733,12 @@ function finish(win){
   if(total>best){best=total;localStorage.setItem("cst_best",best)}
   $("endIcon").textContent=win?"✂️":"💥";
   $("endTitle").textContent=win?"ตัดชนวนสำเร็จ!":"ระเบิด!";
-  $("endSub").textContent=win?"เขียน 五 สวยครบ "+TARGET+" ตัว เก่งมาก!":"ชนวนไหม้หมดแล้ว ลองอีกครั้งนะ";
+  $("endSub").textContent=win?"เขียน "+CH.hz+" สวยครบ "+game.target+" ตัว เก่งมาก!":"ชนวนไหม้หมดแล้ว ลองอีกครั้งนะ";
   $("endScore").textContent=total;
   $("endStars").textContent="⭐".repeat(win?3:avg>=70&&game.total>=3?2:1);
   $("rDone").textContent=game.total+" ตัว";
   $("rAvg").textContent=avg;
-  $("rGood").textContent=game.good+" / "+TARGET;
+  $("rGood").textContent=game.good+" / "+game.target;
   $("rTime").textContent=mmss(Math.min(FUSE_MS,performance.now()-game.startedAt)+999);
   $("rBest").textContent=best;
   $("game").hidden=true;$("end").hidden=false;
@@ -718,7 +780,7 @@ $("homeBtn").onclick=toStart;
 $("repeatBtn").onclick=()=>{
   if(!game.active)return;
   if(tr.busy)speak(CH.hz,"zh-CN",zhVoice,.75);
-  else speak(CH.strokes[tr.i].th);
+  else speak(strokeInfo(CH.s[tr.i]).th);
 };
 $("soundBtn").onclick=()=>{
   soundOn=!soundOn;localStorage.setItem("cst_sound",soundOn?"1":"0");
