@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8a1f1f">
+<title>笔画英雄 · Stroke Hero</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧨</text></svg>">
+<style>
+:root{
+  --ink:#2b2140;--red:#e6483c;--red-d:#7a1712;--gold:#ffd34e;--gold-d:#c9810c;
+  --paper:#fffaf3;--grid:#d9c8e8;--good:#20c46a;--safe:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--ink);
+  font-family:"Baloo 2","Noto Sans Thai","Sarabun","Leelawadee UI","Thonburi","Comic Sans MS",system-ui,sans-serif;
+  background:linear-gradient(160deg,#6a4cff 0%,#8a5cf0 45%,#00c9c9 100%)}
+button,a{font:inherit}
+.hz{font-family:"PingFang SC","Heiti SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+[hidden]{display:none!important}
+
+/* ---------- overlays (start / results) ---------- */
+.overlay{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  text-align:center;gap:12px;padding:calc(var(--top) + 18px) 16px calc(var(--safe) + 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.overlay>*{flex:none}
+.spacer{flex:1 1 auto;min-height:0}
+.mascot{font-size:clamp(48px,14vw,78px);line-height:1;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px) rotate(4deg)}}
+h1{margin:0;font-size:clamp(28px,8vw,48px);line-height:1.1;
+  background:linear-gradient(150deg,#ffd34e,#ff8a3d 55%,#e6483c);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 3px 0 rgba(0,0,0,.08)}
+.subtitle{margin:0;color:#fff;font-weight:800;font-size:clamp(14px,3.6vw,19px);opacity:.96}
+.panel{width:min(94vw,430px);background:#fffffff2;border-radius:26px;padding:14px 18px;box-shadow:0 8px 0 #2a166b3d;text-align:left}
+.tip{font-size:14px;line-height:1.55;font-weight:700}
+.tip .row{padding:7px 0;border-bottom:1px dashed #e2dcf0;display:flex;gap:9px;align-items:flex-start;text-align:left}
+.tip .row:last-child{border:0}
+.bigbtn{border:0;border-radius:26px;padding:15px 30px;font-size:21px;font-weight:900;cursor:pointer;width:min(94vw,430px);
+  background:linear-gradient(160deg,#ffe27a,var(--gold));color:#5c3b00;box-shadow:0 7px 0 var(--gold-d)}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 3px 0 var(--gold-d)}
+.bigbtn.alt{background:#fff;color:var(--ink);box-shadow:0 7px 0 #2a166b55}
+.bigbtn.red{background:linear-gradient(160deg,#ff7a6b,var(--red));color:#fff;box-shadow:0 7px 0 var(--red-d)}
+.bigbtn small{display:block;font-size:13px;font-weight:800;opacity:.75}
+.hublink{color:#fff;font-weight:850;text-decoration:none;padding:6px}
+.scorebig{font-size:50px;font-weight:950;color:#3b2a86;line-height:1;text-align:center}
+.stars{font-size:26px;letter-spacing:2px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-weight:800;font-size:15px;border-bottom:1px dashed #e2dcf0}
+.row:last-child{border:0}
+.bigchar{font-size:clamp(60px,20vw,110px);font-weight:900;line-height:1;
+  background:linear-gradient(150deg,#e6483c,#ff8a3d 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- game shell: top bar, then two panes that split the screen ---------- */
+#game{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;gap:6px;
+  padding:calc(var(--top) + 7px) 9px calc(var(--safe) + 9px)}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:7px}
+.iconbtn{border:0;background:#fff;color:var(--ink);width:42px;height:42px;border-radius:15px;box-shadow:0 4px 0 #2a166b55;font-size:18px;font-weight:900;cursor:pointer}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #2a166b55}
+.iconbtn.off{opacity:.45}
+.chip{background:#fff;border-radius:15px;box-shadow:0 4px 0 #2a166b55;padding:7px 13px;font-weight:900;font-size:15px;white-space:nowrap}
+
+/* the half/half split — column in portrait, row in landscape */
+#panes{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:7px}
+@media(orientation:landscape){#panes{flex-direction:row}}
+#bombPane,#writePane{flex:1 1 50%;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;
+  gap:5px;border-radius:24px;padding:8px;box-shadow:0 7px 0 #2a166b33}
+#bombPane{background:linear-gradient(170deg,#2b1b4d,#4a2a63 70%,#6b2f4a)}
+#writePane{background:var(--paper)}
+
+/* ---------- bomb ---------- */
+#bombWrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#bomb{width:100%;height:100%}
+#bomb.shake{animation:tremble .28s linear infinite}
+#bomb.panic{animation:tremble .11s linear infinite}
+@keyframes tremble{25%{transform:translate(1.6px,-1.3px) rotate(.5deg)}75%{transform:translate(-1.6px,1.3px) rotate(-.5deg)}}
+#spark{transform-box:fill-box;transform-origin:center}
+#sparkCore{animation:flick .16s steps(2) infinite}
+@keyframes flick{50%{opacity:.55;transform:scale(1.35)}}
+.clock{flex:none;background:#120c22;color:#ffd34e;border:3px solid #ffd34e66;border-radius:14px;
+  padding:3px 14px;font-weight:950;font-size:clamp(17px,4.6vw,24px);letter-spacing:1px;
+  font-variant-numeric:tabular-nums;box-shadow:0 0 14px #ffd34e55 inset}
+.clock.warn{color:#ff6b5a;border-color:#ff6b5a88;box-shadow:0 0 16px #ff6b5a66 inset;animation:pulse .5s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.bombmeta{flex:none;color:#fff;font-weight:900;font-size:clamp(11px,3vw,14px);opacity:.9;text-align:center;line-height:1.25}
+
+/* ---------- writing board ---------- */
+#boardWrap{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;position:relative}
+#paper{width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hintline{flex:none;text-align:center;font-weight:900;line-height:1.25;font-size:clamp(12px,3.3vw,16px);color:var(--ink)}
+.hintline b{color:var(--red)}
+.hintline .sub{display:block;font-size:.84em;font-weight:800;color:#78669a}
+.hintline.bad{color:var(--red);animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.wrote{flex:none;display:flex;gap:6px;align-items:center;font-weight:900;font-size:clamp(11px,3vw,14px);color:#78669a}
+.pip{width:13px;height:13px;border-radius:50%;background:#e4dcf2;box-shadow:inset 0 2px 0 #cfc3e3}
+.pip.on{background:var(--good);box-shadow:0 0 8px #20c46a88}
+
+/* result card that pops over the board after a finished character */
+#rescard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#fffaf3fa;border-radius:20px;animation:pop .3s ease;text-align:center}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+#rescard .rs{font-size:clamp(30px,9vw,46px);font-weight:950;color:#3b2a86;line-height:1}
+#rescard .rstars{font-size:clamp(18px,5.5vw,26px);letter-spacing:2px}
+#rescard .rtxt{font-size:clamp(13px,3.6vw,17px);font-weight:900}
+#rescard .rhz{font-size:clamp(34px,11vw,56px);font-weight:900;line-height:1}
+
+.conf{position:fixed;z-index:10;width:11px;height:11px;border-radius:3px;pointer-events:none}
+#flash{position:fixed;inset:0;z-index:5;background:#fff;pointer-events:none;opacity:0}
+#flash.go{animation:boomflash .45s ease-out}
+@keyframes boomflash{0%{opacity:.85}100%{opacity:0}}
+#boom{animation:boompop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes boompop{from{transform:scale(.2);opacity:.2}}
+
+@media(max-height:620px) and (orientation:portrait){
+  .iconbtn{width:37px;height:37px;font-size:16px}.chip{padding:5px 10px;font-size:13px}
+  #bombPane,#writePane{padding:6px;border-radius:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- ======= START ======= -->
+<section class="overlay" id="start">
+  <div class="mascot">🧨</div>
+  <h1>笔画英雄<br>Stroke Hero</h1>
+  <p class="subtitle">ลากเส้นเขียนอักษรจีน <span class="hz">五</span> (wǔ) = ห้า</p>
+  <div class="panel">
+    <div class="tip">
+      <div class="row">🖊 <span>ลากนิ้วตามเส้นสีส้ม <b>ทีละเส้น</b> ตามลำดับที่ถูกต้อง</span></div>
+      <div class="row">🟢 <span>เริ่มลากจาก <b>จุดสีเขียว</b> ทุกครั้ง ไปจนสุดปลายเส้น</span></div>
+      <div class="row">💯 <span>เขียนครบ 4 เส้น จะได้คะแนนความแม่นของลายเส้น</span></div>
+      <div class="row">👻 <span>เขียนรอบต่อไปเส้นนำจะจางลง รอบที่ 3 ต้องเขียนจากความจำ</span></div>
+      <div class="row">🧨 <span>มีเวลา <b>7 นาที</b> ก่อนชนวนจะไหม้หมดแล้วระเบิด</span></div>
+      <div class="row">✂️ <span>เขียนสวยเกิน 70 คะแนน ครบ 5 ครั้ง = <b>ตัดชนวนสำเร็จ!</b></span></div>
+    </div>
+  </div>
+  <button class="bigbtn" id="playBtn">▶ เริ่มเล่น<small>ชนวน 7 นาที</small></button>
+  <div class="spacer"></div>
+  <a class="hublink" href="../">← All games</a>
+</section>
+
+<!-- ======= GAME ======= -->
+<main id="game" hidden>
+  <div class="top">
+    <button class="iconbtn" id="homeBtn" aria-label="กลับหน้าแรก">⬅</button>
+    <div class="chip">✍️ <span id="doneLbl">0</span> · ⭐ <span id="scoreLbl">0</span></div>
+    <button class="iconbtn" id="repeatBtn" aria-label="ฟังอีกครั้ง">👂</button>
+    <button class="iconbtn" id="soundBtn" aria-label="เสียงเอฟเฟกต์">🔈</button>
+    <button class="iconbtn" id="musicBtn" aria-label="เพลงประกอบ">🎵</button>
+  </div>
+
+  <div id="panes">
+    <section id="bombPane">
+      <div id="bombWrap">
+        <svg id="bomb" viewBox="0 0 200 212" aria-hidden="true">
+          <defs>
+            <linearGradient id="stickG" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#c2352b"/><stop offset=".35" stop-color="#f05a4d"/>
+              <stop offset=".72" stop-color="#d93f33"/><stop offset="1" stop-color="#9c231b"/>
+            </linearGradient>
+            <linearGradient id="bandG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f0c98c"/><stop offset="1" stop-color="#c98f4e"/>
+            </linearGradient>
+            <radialGradient id="glowG"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffb13d"/>
+              <stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>
+          </defs>
+          <!-- sticks -->
+          <g id="sticks">
+            <rect x="44" y="128" width="36" height="76" rx="9" fill="url(#stickG)"/>
+            <rect x="120" y="128" width="36" height="76" rx="9" fill="url(#stickG)"/>
+            <rect x="82" y="116" width="36" height="88" rx="9" fill="url(#stickG)"/>
+            <ellipse cx="100" cy="117" rx="18" ry="5" fill="#ffffff22"/>
+            <rect x="88" y="120" width="5" height="80" rx="3" fill="#ffffff2e"/>
+            <!-- binding band -->
+            <rect x="38" y="150" width="124" height="30" rx="6" fill="url(#bandG)"/>
+            <rect x="38" y="150" width="124" height="30" rx="6" fill="none" stroke="#8d5a22" stroke-width="2"/>
+            <text x="100" y="172" text-anchor="middle" font-size="21" font-weight="900"
+                  font-family="Impact,'Arial Black',sans-serif" fill="#5b2d0b" letter-spacing="2">TNT</text>
+            <!-- little danger diamond -->
+            <path d="M100 186 l9 9 -9 9 -9 -9z" fill="#ffd34e" stroke="#8d5a22" stroke-width="1.6"/>
+            <text x="100" y="199" text-anchor="middle" font-size="11" font-weight="900" fill="#7a1712">!</text>
+          </g>
+          <!-- fuse: ash layer, live fuse, spark -->
+          <path id="fuseAsh" fill="none" stroke="#ffffff26" stroke-width="5" stroke-linecap="round"/>
+          <path id="fuseLive" fill="none" stroke="#3b2d21" stroke-width="6" stroke-linecap="round"/>
+          <path id="fuseLive2" fill="none" stroke="#8a6f52" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 7"/>
+          <g id="spark">
+            <circle id="sparkGlow" r="20" fill="url(#glowG)"/>
+            <circle id="sparkCore" r="6" fill="#fff3b0"/>
+          </g>
+          <g id="boom" hidden style="transform-box:fill-box;transform-origin:center">
+            <text x="100" y="128" text-anchor="middle" font-size="128">💥</text>
+          </g>
+        </svg>
+      </div>
+      <div class="clock" id="clock">7:00</div>
+      <div class="bombmeta">ชนวนไหม้เข้าหาระเบิด · <span id="defuseLbl">ตัดชนวนอีก 5 ตัว</span></div>
+    </section>
+
+    <section id="writePane">
+      <div id="boardWrap">
+        <svg id="paper" viewBox="0 0 100 100">
+          <g id="grid">
+            <rect x="3" y="3" width="94" height="94" rx="4" fill="#fff" stroke="#c9b6e0" stroke-width="1.2"/>
+            <path d="M50 3 V97 M3 50 H97" stroke="var(--grid)" stroke-width=".8" stroke-dasharray="4 4"/>
+            <path d="M3 3 L97 97 M97 3 L3 97" stroke="var(--grid)" stroke-width=".7" stroke-dasharray="3 5"/>
+          </g>
+          <g id="ghost"></g>
+          <g id="inked"></g>
+          <g id="written"></g>
+          <path id="live" fill="none" stroke="#3f8cff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+          <g id="guide"></g>
+        </svg>
+        <div id="rescard" hidden></div>
+      </div>
+      <div class="wrote" id="pips"></div>
+      <div class="hintline" id="hint">แตะ ▶ เพื่อเริ่ม</div>
+    </section>
+  </div>
+</main>
+
+<!-- ======= END ======= -->
+<section class="overlay" id="end" hidden>
+  <div class="mascot" id="endIcon">💥</div>
+  <h1 id="endTitle">ระเบิด!</h1>
+  <p class="subtitle" id="endSub">ชนวนไหม้หมดแล้ว</p>
+  <div class="panel">
+    <div class="scorebig" id="endScore">0</div>
+    <div class="stars" id="endStars">⭐⭐⭐</div>
+    <div class="row"><span>✍️ เขียนครบทั้งหมด</span><b id="rDone">0 ตัว</b></div>
+    <div class="row"><span>💯 คะแนนเฉลี่ยความแม่น</span><b id="rAvg">0</b></div>
+    <div class="row"><span>✂️ เขียนสวยเกิน 70</span><b id="rGood">0 / 5</b></div>
+    <div class="row"><span>⏱ เวลาที่ใช้</span><b id="rTime">0:00</b></div>
+    <div class="row"><span>🥇 คะแนนสูงสุด</span><b id="rBest">0</b></div>
+  </div>
+  <button class="bigbtn" id="againBtn">▶ เล่นอีกครั้ง</button>
+  <button class="bigbtn alt" id="menuBtn">🏠 หน้าแรก</button>
+  <div class="spacer"></div>
+  <a class="hublink" href="../">← All games</a>
+</section>
+
+<div id="flash"></div>
+
+<script>
+/* ============ data: characters to write ============
+   One entry per character. Every stroke is a polyline in a 0..100 writing box,
+   listed in the official stroke order (笔顺) — the order IS the teaching, so never
+   reorder these to make the drawing easier.
+   五 = 4 strokes: 横 (top bar), 竖 (vertical through to the base), 横折 (bar that
+   folds down on the right), 横 (base bar). */
+const CHARS=[
+ {hz:"五",py:"wǔ",th:"ห้า",num:"5️⃣",
+  strokes:[
+   {cn:"横",py:"héng",   th:"เส้นนอน ลากจากซ้ายไปขวา",        pts:[[16,20],[84,20]]},
+   {cn:"竖",py:"shù",    th:"เส้นตั้ง ลากจากบนลงล่าง",          pts:[[44,20],[32,84]]},
+   {cn:"横折",py:"héngzhé",th:"ลากไปขวา แล้วหักลงล่าง",        pts:[[26,54],[78,54],[78,84]]},
+   {cn:"横",py:"héng",   th:"เส้นนอนล่าง ลากจากซ้ายไปขวา",     pts:[[14,84],[86,84]]},
+  ]},
+];
+
+/* ============ tuning ============ */
+const FUSE_MS=7*60*1000;   /* 7 minutes of fuse, then it blows */
+const TOL=10.5;            /* how far off the line a finger may wander (0..100 units) */
+const NEED=.88;            /* share of the stroke that must be covered to accept it */
+const GOOD=70;             /* a "well written" character */
+const TARGET=5;            /* this many good ones cuts the fuse = win */
+
+/* ============ tiny helpers ============ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pathD=pts=>"M"+pts.map(p=>p[0].toFixed(2)+" "+p[1].toFixed(2)).join(" L");
+function segLens(pts){const s=[];for(let i=1;i<pts.length;i++)s.push(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return s}
+function polyPointAt(pts,segs,s){
+  let acc=0;
+  for(let i=0;i<segs.length;i++){
+    if(acc+segs[i]>=s||i===segs.length-1){
+      const f=segs[i]?clamp((s-acc)/segs[i],0,1):0,a=pts[i],b=pts[i+1];
+      return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+    }
+    acc+=segs[i];
+  }
+  return pts[pts.length-1].slice();
+}
+/* even checkpoints along a stroke — progress is measured by walking these in order */
+function resample(pts,step){
+  const segs=segLens(pts),total=segs.reduce((a,b)=>a+b,0),n=Math.max(2,Math.round(total/step)),out=[];
+  for(let k=0;k<=n;k++)out.push(polyPointAt(pts,segs,total*k/n));
+  return out;
+}
+function distToSeg(p,a,b){
+  const vx=b[0]-a[0],vy=b[1]-a[1],wx=p[0]-a[0],wy=p[1]-a[1],L=vx*vx+vy*vy;
+  const t=L?clamp((wx*vx+wy*vy)/L,0,1):0;
+  return Math.hypot(wx-vx*t,wy-vy*t);
+}
+function distToPoly(p,pts){
+  let best=1e9;
+  for(let i=1;i<pts.length;i++)best=Math.min(best,distToSeg(p,pts[i-1],pts[i]));
+  return best;
+}
+const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+
+/* ============ sound: everything is synthesised, nothing to download ============ */
+let AC=null,musG=null,sfxG=null,musTimer=null,musStep=0,musNext=0,sizzle=null,sizzleG=null;
+let soundOn=localStorage.getItem("cst_sound")!=="0",musicOn=localStorage.getItem("cst_music")!=="0",musicWanted=false;
+function ac(){
+  if(!AC){
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    AC=new C();
+    const master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
+    musG=AC.createGain();musG.gain.value=0;musG.connect(master);
+    sfxG=AC.createGain();sfxG.gain.value=.9;sfxG.connect(master);
+  }
+  if(AC.state==="suspended")AC.resume();
+  return AC;
+}
+const NOTE=n=>440*Math.pow(2,(n-69)/12);
+function tone(freq,t,dur,type,peak,dest){
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(dest||sfxG);o.start(t);o.stop(t+dur+.05);
+}
+function noiseBuffer(){
+  const n=Math.floor(AC.sampleRate*2),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  return b;
+}
+function noiseHit(t,dur,freq,q,peak){
+  const s=AC.createBufferSource();s.buffer=noiseBuffer();
+  const bp=AC.createBiquadFilter();bp.type="bandpass";bp.frequency.value=freq;bp.Q.value=q;
+  const g=AC.createGain();g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(bp);bp.connect(g);g.connect(sfxG);s.start(t);s.stop(t+dur+.05);
+}
+function sfx(kind){
+  if(!soundOn||!ac())return;const t=AC.currentTime;
+  if(kind==="stroke")[76,81].forEach((n,i)=>tone(NOTE(n),t+i*.06,.22,"sine",.18));
+  else if(kind==="good")[72,76,79,84].forEach((n,i)=>tone(NOTE(n),t+i*.07,.32,"sine",.2));
+  else if(kind==="bad"){
+    const o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";
+    o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(82,t+.28);
+    g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+    o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+.34);
+  }
+  else if(kind==="win")[72,76,79,84,88,91].forEach((n,i)=>tone(NOTE(n),t+i*.1,.55,"triangle",.22));
+  else if(kind==="snip"){noiseHit(t,.09,3600,2,.3);tone(NOTE(96),t+.03,.14,"square",.1)}
+  else if(kind==="boom"){
+    noiseHit(t,1.5,160,.4,.9);noiseHit(t,.7,70,.3,.9);
+    const o=AC.createOscillator(),g=AC.createGain();o.type="sine";
+    o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(26,t+1.1);
+    g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);
+    o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+1.4);
+  }
+}
+/* the fuse hiss: one looping noise bed that gets louder as the fuse gets shorter */
+function sizzleStart(){
+  if(!ac()||sizzle)return;
+  sizzle=AC.createBufferSource();sizzle.buffer=noiseBuffer();sizzle.loop=true;
+  const bp=AC.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2600;bp.Q.value=.7;
+  sizzleG=AC.createGain();sizzleG.gain.value=0;
+  sizzle.connect(bp);bp.connect(sizzleG);sizzleG.connect(sfxG);sizzle.start();
+}
+function sizzleLevel(frac){ /* frac = fuse left, 1 -> 0 */
+  if(!sizzleG||!AC)return;
+  const want=soundOn?.035+.075*(1-frac):0;
+  sizzleG.gain.setTargetAtTime(want,AC.currentTime,.3);
+}
+function sizzleStop(){try{sizzle&&sizzle.stop()}catch(e){}sizzle=null;sizzleG=null}
+/* a low, ticking ostinato — tense but not frantic */
+const BASS=[36,36,43,36,38,38,45,38],BEAT=.46;
+function musicTick(){
+  if(!AC)return;
+  while(musNext<AC.currentTime+.5){
+    const step=musStep%8;
+    tone(NOTE(BASS[step]),musNext,.4,"triangle",.13,musG);
+    if(step%2===1)tone(NOTE(84),musNext,.09,"square",.03,musG);
+    if(step===0)tone(NOTE(60),musNext,.7,"sine",.05,musG);
+    musNext+=BEAT;musStep++;
+  }
+}
+function applyMusic(){
+  if(!AC)return;
+  musG.gain.cancelScheduledValues(AC.currentTime);
+  musG.gain.linearRampToValueAtTime(musicOn&&musicWanted?.5:0,AC.currentTime+.7);
+}
+function musicPlay(){musicWanted=true;if(!ac())return;if(!musTimer){musNext=AC.currentTime+.15;musStep=0;musTimer=setInterval(musicTick,80)}applyMusic()}
+function musicPause(){musicWanted=false;applyMusic()}
+
+/* speech: Thai for the instructions, Chinese for the character itself */
+let thVoice=null,zhVoice=null;
+function pickVoices(){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    thVoice=vs.find(v=>/^th/i.test(v.lang))||null;
+    zhVoice=vs.find(v=>/^zh/i.test(v.lang))||null;
+  }catch(e){}
+}
+if("speechSynthesis" in window){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
+function speak(text,lang,voice,rate){
+  if(!soundOn||!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang||"th-TH";if(voice)u.voice=voice;u.rate=rate||.85;u.pitch=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ============ the fuse ============
+   One long path whose length 0 is the bomb and whose far end is the free tip, so the
+   burn is just "how much of the path is left": the lit end walks down to zero. */
+function buildFuse(){
+  const cx=120,cy=58,r1=7,turns=2.6,steps=420;
+  const lead=[[100,120],[100,102]];
+  const r0=Math.hypot(lead[1][0]-cx,lead[1][1]-cy);
+  const th0=Math.atan2(lead[1][1]-cy,lead[1][0]-cx);
+  const pts=lead.slice();
+  for(let i=1;i<=steps;i++){
+    const f=i/steps,th=th0-f*turns*2*Math.PI,r=r0+(r1-r0)*f;
+    pts.push([cx+r*Math.cos(th),cy+r*Math.sin(th)]);
+  }
+  return pathD(pts);
+}
+let FUSE_L=0;
+(function initFuse(){
+  const d=buildFuse();
+  ["fuseAsh","fuseLive","fuseLive2"].forEach(id=>$(id).setAttribute("d",d));
+  FUSE_L=$("fuseLive").getTotalLength();
+  renderFuse(1);
+})();
+function renderFuse(frac){
+  const s=FUSE_L*clamp(frac,0,1),cut=s.toFixed(1)+" "+(FUSE_L+20);
+  $("fuseLive").style.strokeDasharray=cut;
+  $("fuseLive2").style.strokeDasharray=cut;
+  const p=$("fuseLive").getPointAtLength(s);
+  $("spark").setAttribute("transform","translate("+p.x.toFixed(2)+","+p.y.toFixed(2)+")");
+  $("spark").style.opacity=frac>0?1:0;
+}
+
+/* ============ state ============ */
+const CH=CHARS[0];
+const game={active:false,endsAt:0,startedAt:0,scores:[],good:0,total:0,attempt:0,lastClock:"",rafId:0};
+const tr={i:0,reached:0,dev:0,devN:0,retries:0,drawing:false,busy:false,ink:[],scores:[],cp:[]};
+let best=+(localStorage.getItem("cst_best")||0);
+const guideLevel=()=>clamp(game.attempt-1,0,2);
+
+/* ============ board drawing ============ */
+function toUnits(e){
+  /* the svg keeps a square viewBox with xMidYMid meet, so the drawing is a centred
+     square of side min(w,h) — map client pixels straight onto 0..100 */
+  const r=$("paper").getBoundingClientRect(),s=Math.min(r.width,r.height);
+  const ox=r.left+(r.width-s)/2,oy=r.top+(r.height-s)/2;
+  return [(e.clientX-ox)/s*100,(e.clientY-oy)/s*100];
+}
+function idealPath(pts,color,w,extra){
+  return '<path d="'+pathD(pts)+'" fill="none" stroke="'+color+'" stroke-width="'+w+
+         '" stroke-linecap="round" stroke-linejoin="round" '+(extra||"")+"/>";
+}
+/* the arrowhead sits on the stroke's last segment, so 横折 points down and not right */
+function arrowHead(pts,color){
+  const b=pts[pts.length-1],a=pts[pts.length-2];
+  const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+  return '<path d="M-4.4 -4.6 L5.4 0 L-4.4 4.6 Z" fill="'+color+
+         '" transform="translate('+b[0]+','+b[1]+') rotate('+ang.toFixed(1)+')"/>';
+}
+function renderGhost(){
+  const lvl=guideLevel();
+  $("ghost").innerHTML = lvl>=2 ? "" :
+    CH.strokes.map(s=>idealPath(s.pts,"#2b2140",7,'opacity="'+(lvl===0?.1:.055)+'"')).join("");
+}
+function renderStrokeGuide(){
+  const st=CH.strokes[tr.i],lvl=guideLevel(),p0=st.pts[0];
+  let h="";
+  if(lvl===0){
+    h+=idealPath(st.pts,"#ff8a3d",7,'opacity=".5" stroke-dasharray="7 5"');
+    h+=arrowHead(st.pts,"#ff6a00");
+  }
+  h+='<circle cx="'+p0[0]+'" cy="'+p0[1]+'" r="4.6" fill="none" stroke="#20c46a" stroke-width="1.6">'
+   +  '<animate attributeName="r" values="4.6;11" dur="1.2s" repeatCount="indefinite"/>'
+   +  '<animate attributeName="opacity" values=".9;0" dur="1.2s" repeatCount="indefinite"/></circle>'
+   +  '<circle cx="'+p0[0]+'" cy="'+p0[1]+'" r="4.4" fill="#20c46a"/>'
+   +  '<text x="'+p0[0]+'" y="'+(p0[1]+1.9)+'" text-anchor="middle" font-size="5.4" font-weight="900" fill="#fff">'+(tr.i+1)+'</text>';
+  $("guide").innerHTML=h;
+}
+function renderPips(){
+  $("pips").innerHTML=CH.strokes.map((s,i)=>'<span class="pip'+(i<tr.i?" on":"")+'"></span>').join("")
+    +'<span style="margin-left:4px">'+tr.i+"/"+CH.strokes.length+" เส้น</span>";
+}
+function setHint(main,sub,bad){
+  const h=$("hint");
+  h.innerHTML=main+(sub?'<span class="sub">'+sub+"</span>":"");
+  h.classList.remove("bad");
+  if(bad){void h.offsetWidth;h.classList.add("bad")}
+}
+function strokePrompt(){
+  const st=CH.strokes[tr.i];
+  setHint('เส้นที่ <b>'+(tr.i+1)+"/"+CH.strokes.length+'</b> · <span class="hz">'+st.cn+"</span> "+st.py,st.th);
+}
+
+/* ============ one attempt at the character ============ */
+function newChar(){
+  if(!game.active)return;
+  game.attempt++;
+  tr.i=0;tr.scores=[];tr.busy=false;
+  ["ghost","inked","written","guide"].forEach(id=>$(id).innerHTML="");
+  $("live").removeAttribute("d");
+  $("rescard").hidden=true;
+  renderGhost();
+  beginStroke();
+}
+function beginStroke(){
+  const st=CH.strokes[tr.i];
+  tr.cp=resample(st.pts,2.2);
+  tr.reached=0;tr.dev=0;tr.devN=0;tr.retries=0;tr.drawing=false;tr.ink=[];
+  renderStrokeGuide();renderPips();strokePrompt();
+  if(guideLevel()<2)speak(st.th);
+}
+
+/* ---------- tracing ---------- */
+function onDown(e){
+  if(!game.active||tr.busy)return;
+  e.preventDefault();
+  const p=toUnits(e);
+  if(Math.hypot(p[0]-tr.cp[0][0],p[1]-tr.cp[0][1])>TOL*1.7){
+    setHint("เริ่มจาก <b>จุดสีเขียว</b> นะ 🟢",CH.strokes[tr.i].th,true);
+    sfx("bad");return;
+  }
+  tr.drawing=true;tr.ink=[p];tr.reached=0;tr.dev=0;tr.devN=0;
+  try{$("paper").setPointerCapture(e.pointerId)}catch(err){}
+  $("live").setAttribute("d",pathD(tr.ink));
+}
+function onMove(e){
+  if(!tr.drawing)return;
+  e.preventDefault();
+  const p=toUnits(e),prev=tr.ink[tr.ink.length-1];
+  if(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.6)return;
+  /* walk the checkpoints in order: only the next one can be claimed, so tracing
+     backwards or jumping ahead never counts */
+  const st=CH.strokes[tr.i];
+  while(tr.reached<tr.cp.length-1&&distToSeg(tr.cp[tr.reached+1],prev,p)<=TOL)tr.reached++;
+  tr.dev+=distToPoly(p,st.pts);tr.devN++;
+  tr.ink.push(p);
+  $("live").setAttribute("d",pathD(tr.ink));
+}
+function onUp(e){
+  if(!tr.drawing)return;
+  tr.drawing=false;
+  try{$("paper").releasePointerCapture(e.pointerId)}catch(err){}
+  judgeStroke();
+}
+function judgeStroke(){
+  const st=CH.strokes[tr.i],cov=tr.reached/(tr.cp.length-1);
+  if(cov<NEED){
+    if(tr.devN>3)tr.retries++;
+    const live=$("live");
+    live.setAttribute("stroke","#e6483c");
+    setTimeout(()=>{live.removeAttribute("d");live.setAttribute("stroke","#3f8cff")},320);
+    sfx("bad");buzz(40);
+    setHint(cov<.25?"ลากตามเส้นให้ยาวกว่านี้นะ":"เกือบแล้ว! ลากให้ถึง <b>ปลายเส้น</b>",st.th,true);
+    return;
+  }
+  const meanDev=tr.devN?tr.dev/tr.devN:TOL;
+  const acc=clamp(1-Math.max(0,meanDev-2)/12,0,1);
+  const sc=clamp(Math.round(100*acc*clamp(cov,0,1))-tr.retries*6,35,100);
+  tr.scores.push(sc);
+  /* keep the child's own line faint underneath, then stamp the correct stroke on top
+     so the finished character always ends up looking like a real 五 */
+  $("inked").innerHTML+=idealPath(tr.ink,"#3f8cff",6,'opacity=".28"');
+  $("written").innerHTML+='<path d="'+pathD(st.pts)+'" fill="none" stroke="#2b2140" stroke-width="7"'
+    +' stroke-linecap="round" stroke-linejoin="round" opacity="0">'
+    +'<animate attributeName="opacity" values="0;1" dur=".25s" fill="freeze"/></path>';
+  $("live").removeAttribute("d");
+  sfx("stroke");buzz(12);
+  tr.i++;
+  if(tr.i>=CH.strokes.length){renderPips();$("guide").innerHTML="";charDone()}
+  else beginStroke();
+}
+
+/* ---------- a finished character ---------- */
+function charDone(){
+  const sc=Math.round(tr.scores.reduce((a,b)=>a+b,0)/tr.scores.length);
+  game.total++;game.scores.push(sc);
+  if(sc>=GOOD)game.good++;
+  tr.busy=true;
+  updateHud();
+  const stars=sc>=90?3:sc>=70?2:1;
+  const msg=sc>=90?"สวยมาก! 太棒了":sc>=70?"ดีมาก! 很好":"ฝึกอีกหน่อยนะ 加油";
+  $("rescard").innerHTML='<div class="rhz hz">'+CH.hz+"</div>"
+    +'<div class="rstars">'+"⭐".repeat(stars)+"</div>"
+    +'<div class="rs">'+sc+'<span style="font-size:.45em"> คะแนน</span></div>'
+    +'<div class="rtxt">'+msg+"</div>";
+  $("rescard").hidden=false;
+  setHint("เขียน <b>"+CH.hz+"</b> ครบ 4 เส้นแล้ว!",CH.py+" · "+CH.th);
+  sfx(sc>=GOOD?"good":"stroke");
+  if(sc>=GOOD)burst(10);
+  speak(CH.hz,"zh-CN",zhVoice,.75);
+  setTimeout(()=>{if(game.active)speak(CH.th)},1200);
+  const won=game.good>=TARGET;
+  setTimeout(()=>{
+    if(!game.active)return;
+    if(won)defuse();else newChar();
+  },won?1500:2200);
+}
+function updateHud(){
+  $("doneLbl").textContent=game.total;
+  $("scoreLbl").textContent=game.scores.reduce((a,b)=>a+b,0);
+  const left=Math.max(0,TARGET-game.good);
+  $("defuseLbl").textContent=left?"ตัดชนวนอีก "+left+" ตัว":"ตัดชนวนได้แล้ว!";
+}
+
+/* ---------- fuse loop ---------- */
+function loop(){
+  if(!game.active)return;
+  const left=game.endsAt-performance.now(),frac=clamp(left/FUSE_MS,0,1);
+  renderFuse(frac);
+  const txt=mmss(left);
+  if(txt!==game.lastClock){game.lastClock=txt;$("clock").textContent=txt}
+  $("clock").classList.toggle("warn",left<60000);
+  $("bomb").classList.toggle("shake",left<120000&&left>=30000);
+  $("bomb").classList.toggle("panic",left<30000);
+  sizzleLevel(frac);
+  if(left<=0){detonate();return}
+  game.rafId=requestAnimationFrame(loop);
+}
+function detonate(){
+  game.active=false;tr.drawing=false;
+  cancelAnimationFrame(game.rafId);
+  renderFuse(0);sizzleStop();sfx("boom");buzz([80,60,160]);
+  $("fuseAsh").style.opacity=0;$("fuseLive").style.opacity=0;$("fuseLive2").style.opacity=0;
+  $("spark").style.opacity=0;$("sticks").setAttribute("opacity",".25");
+  $("boom").removeAttribute("hidden");$("bomb").classList.remove("shake");$("bomb").classList.add("panic");
+  const f=$("flash");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");
+  burst(26,["#ff6b5a","#ffd34e","#ffffff","#ff8a3d"]);
+  setTimeout(()=>finish(false),1400);
+}
+function defuse(){
+  game.active=false;
+  cancelAnimationFrame(game.rafId);
+  sizzleStop();sfx("snip");setTimeout(()=>sfx("win"),220);
+  $("spark").style.opacity=0;$("fuseLive").style.opacity=.25;$("fuseLive2").style.opacity=0;
+  $("bomb").classList.remove("shake","panic");
+  burst(22,["#20c46a","#ffd34e","#ffffff"]);
+  setTimeout(()=>finish(true),1100);
+}
+
+/* ============ start / finish ============ */
+function newGame(){
+  game.active=true;game.scores=[];game.good=0;game.total=0;game.attempt=0;game.lastClock="";
+  game.startedAt=performance.now();game.endsAt=game.startedAt+FUSE_MS;
+  $("start").hidden=true;$("end").hidden=true;$("game").hidden=false;
+  $("boom").setAttribute("hidden","");$("sticks").setAttribute("opacity","1");
+  ["fuseAsh","fuseLive","fuseLive2"].forEach(id=>$(id).style.opacity="");
+  $("bomb").classList.remove("shake","panic");
+  $("clock").textContent=mmss(FUSE_MS);
+  renderFuse(1);updateHud();
+  sizzleStart();if(musicOn)musicPlay();
+  newChar();
+  game.rafId=requestAnimationFrame(loop);
+}
+function stopGame(){
+  game.active=false;tr.drawing=false;tr.busy=false;
+  cancelAnimationFrame(game.rafId);
+  sizzleStop();musicPause();
+  try{speechSynthesis.cancel()}catch(e){}
+  $("bomb").classList.remove("shake","panic");
+}
+function finish(win){
+  stopGame();
+  const total=game.scores.reduce((a,b)=>a+b,0);
+  const avg=game.scores.length?Math.round(total/game.scores.length):0;
+  if(total>best){best=total;localStorage.setItem("cst_best",best)}
+  $("endIcon").textContent=win?"✂️":"💥";
+  $("endTitle").textContent=win?"ตัดชนวนสำเร็จ!":"ระเบิด!";
+  $("endSub").textContent=win?"เขียน 五 สวยครบ "+TARGET+" ตัว เก่งมาก!":"ชนวนไหม้หมดแล้ว ลองอีกครั้งนะ";
+  $("endScore").textContent=total;
+  $("endStars").textContent="⭐".repeat(win?3:avg>=70&&game.total>=3?2:1);
+  $("rDone").textContent=game.total+" ตัว";
+  $("rAvg").textContent=avg;
+  $("rGood").textContent=game.good+" / "+TARGET;
+  $("rTime").textContent=mmss(Math.min(FUSE_MS,performance.now()-game.startedAt)+999);
+  $("rBest").textContent=best;
+  $("game").hidden=true;$("end").hidden=false;
+  if(win)sfx("win");
+}
+function toStart(){
+  stopGame();
+  $("game").hidden=true;$("end").hidden=true;$("start").hidden=false;
+}
+
+/* ============ little effects ============ */
+function burst(n,colors){
+  const cs=colors||["#ffd34e","#ff8a3d","#e6483c","#20c46a","#3f8cff"];
+  const r=$("bombWrap").getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<n;i++){
+    const d=document.createElement("div");
+    d.className="conf";d.style.background=cs[i%cs.length];
+    d.style.left=cx+"px";d.style.top=cy+"px";
+    document.body.appendChild(d);
+    const a=Math.random()*Math.PI*2,dist=70+Math.random()*170;
+    d.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},
+      {transform:"translate("+(Math.cos(a)*dist-50)+"%,"+(Math.sin(a)*dist-50)+"%) rotate("+(Math.random()*720-360)+"deg) scale(.4)",opacity:0}],
+      {duration:800+Math.random()*500,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>d.remove();
+  }
+}
+
+/* ============ wiring ============ */
+$("paper").addEventListener("pointerdown",onDown);
+$("paper").addEventListener("pointermove",onMove);
+$("paper").addEventListener("pointerup",onUp);
+$("paper").addEventListener("pointercancel",onUp);
+
+/* mobile browsers only allow speech after a gesture — spend this tap unlocking it */
+$("playBtn").onclick=()=>{ac();speak(" ");newGame()};
+$("againBtn").onclick=()=>{ac();speak(" ");newGame()};
+$("menuBtn").onclick=toStart;
+$("homeBtn").onclick=toStart;
+$("repeatBtn").onclick=()=>{
+  if(!game.active)return;
+  if(tr.busy)speak(CH.hz,"zh-CN",zhVoice,.75);
+  else speak(CH.strokes[tr.i].th);
+};
+$("soundBtn").onclick=()=>{
+  soundOn=!soundOn;localStorage.setItem("cst_sound",soundOn?"1":"0");
+  $("soundBtn").classList.toggle("off",!soundOn);
+  $("soundBtn").textContent=soundOn?"🔈":"🔇";
+  if(!soundOn){try{speechSynthesis.cancel()}catch(e){}}
+  sizzleLevel(clamp((game.endsAt-performance.now())/FUSE_MS,0,1));
+};
+$("musicBtn").onclick=()=>{
+  musicOn=!musicOn;localStorage.setItem("cst_music",musicOn?"1":"0");
+  $("musicBtn").classList.toggle("off",!musicOn);
+  if(musicOn&&game.active)musicPlay();else applyMusic();
+};
+$("soundBtn").classList.toggle("off",!soundOn);
+$("soundBtn").textContent=soundOn?"🔈":"🔇";
+$("musicBtn").classList.toggle("off",!musicOn);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)musicPause();else if(game.active&&musicOn)musicPlay()});
+/* the board is laid out by flexbox, but the spark sits at an absolute point on the
+   fuse path — re-place it whenever the box changes shape (rotation included) */
+addEventListener("resize",()=>{if(!game.active)renderFuse(1)});
+</script>
+</body>
+</html>

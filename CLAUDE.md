@@ -109,6 +109,47 @@ letting a fruit fall past.
   jungle groove — tom, `shaker()` white-noise bursts and a pentatonic marimba over a 4-bar bass.
 - Persisted keys: `tvj_best_<vowel id>`, `tvj_sound`, `tvj_music`.
 
+## Architecture of 笔画英雄 (Stroke Hero)
+
+`bcc185-global/chinese-stroke-trace/index.html` — trace the strokes of a hanzi in the right
+order while a TNT fuse burns down. 7 minutes, no per-stroke clock.
+
+- `CHARS` is the single source of truth: each character lists its strokes as polylines in a
+  0..100 writing box, **in official stroke order (笔顺)** — the order is the thing being
+  taught, so never reorder a stroke to make it easier to draw. 五 is 横, 竖, 横折, 横.
+  Adding a character means adding an entry; nothing else is per-character.
+- Grading is a checkpoint walk, not a shape comparison. `resample()` lays even checkpoints
+  along the stroke and `onMove` advances `tr.reached` only to the *next* one, testing it
+  against the segment between the last two pointer samples. Because only the next checkpoint
+  can ever be claimed, tracing backwards or hopping ahead scores nothing, and a fast swipe
+  still registers (the segment test, not the sample, is what catches checkpoints).
+- A stroke is accepted at `NEED` (88%) coverage; the score is mean deviation from the
+  polyline, with the first 2 units free, minus 6 per retry. `TOL` (10.5 units) is deliberately
+  fat — it is a six-year-old's finger, and tightening it makes the game unplayable before it
+  makes it instructive.
+- On acceptance the child's raw line is kept faint underneath and the **ideal** stroke is
+  stamped on top, so a finished character always reads as a real 五 no matter how wobbly the
+  tracing was. Don't "fix" this by rendering the raw line as the final art.
+- The guide fades with `guideLevel()` = attempt-1, capped at 2: dashed path + arrow, then a
+  faint ghost, then nothing but the numbered start dot. `arrowHead()` rotates onto the
+  stroke's **last** segment, which is what makes 横折 point down instead of right. An SVG
+  `<marker>` was tried first and is the wrong tool: `markerUnits` either scales it by
+  stroke-width into something enormous or lands it on top of its own stroke, invisible.
+- The fuse is one path whose length 0 is the bomb and whose far end is the free tip, so the
+  burn is just `stroke-dasharray` cut at `FUSE_L * fraction` with the spark placed by
+  `getPointAtLength()`. `buildFuse()` derives the coil's start radius from the lead point, so
+  moving the lead does not tear the fuse off the bomb.
+- **`#boom` is an SVG `<g>`, so `el.hidden = false` silently does nothing** — the `hidden`
+  IDL property only exists on `HTMLElement`. Use `setAttribute`/`removeAttribute`. The same
+  trap waits for any other SVG node hidden by that attribute.
+- Layout is the only orientation-aware page here: `.top` spans the width and `#panes` splits
+  the rest 50/50, `flex-direction: column` in portrait and `row` under
+  `@media (orientation: landscape)`, so the bomb keeps about half the screen either way.
+- Both SVGs keep a square-ish viewBox with the default `xMidYMid meet`, so `toUnits()` maps a
+  touch by `min(width,height)` around the centre. That mapping is what makes the board
+  resolution- and rotation-independent; don't swap it for `width`-only scaling.
+- Persisted keys: `cst_best` (best total), `cst_sound`, `cst_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.
