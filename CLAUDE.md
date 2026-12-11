@@ -264,6 +264,14 @@ spanning the two tick columns, numbered rows — and it should keep looking like
   favicon it carries no colour of its own: it needs the green plate in the favicon SVG and
   `.mascot.tick{color:#fff}` on the start screen, or it renders near-black on a dark tab and
   on the purple gradient. The same goes for any other dingbat used as a logo.
+- The music is the synthesised stack the other games use, but the loop is eight bars rather
+  than two: sixteenths over I–vi–IV–V twice, with bass, a marimba arpeggio off the chord, a
+  pentatonic melody that changes every bar, chord stabs, `shaker()` noise bursts and `kick()`.
+  Bar 7 drops the drums and bar 8 answers with a run, so it takes 16 seconds to come back
+  round — this page has no timer and a child may sit on it for ten minutes, and a two-second
+  loop under that is unbearable. `MEL` is indexed from 1 into `PENTA` because 0 means rest,
+  and about 63% rests is what keeps six layers from turning into mush. The whole bus sits at
+  `MUSVOL`; raise a single voice's gain rather than that if something needs to come forward.
 - Persisted keys: `mow_best`, `mow_who`, `mow_sound`, `mow_music`.
 
 ## Adding a game
