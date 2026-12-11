@@ -223,6 +223,45 @@ which is why `finish()` reports `๔๒ / ๑๐๐ ข้อ` rather than treat
   lookahead `musicTick()`); `speak()` uses `lang="th-TH"`.
 - Persisted keys: `tym_best` (most correct in one game), `tym_sound`, `tym_music`.
 
+## Architecture of ทำจากอะไร? (Made of What)
+
+`bcc185-global/made-of-what/index.html` — a worksheet, not a quiz: 50 objects in one table,
+tick each as made of **วัสดุ ๑ ชนิด** or **วัสดุหลายชนิด**, and nothing is marked until the
+child presses ตรวจคำตอบ. It reproduces a page from the child's ป.1 science book
+(การสังเกตชนิดของวัสดุที่ใช้ทำวัตถุ), so the layout is the point — caption, `ทำจาก` banner
+spanning the two tick columns, numbered rows — and it should keep looking like the book.
+
+- `ITEMS` is `[object, 1|2, materials]` and must stay **25 single / 25 multi**. The balance is
+  what stops a child scoring by tapping one column straight down, and nothing in the code
+  checks it. Every object has to be settleable by a six-year-old looking at the thing: one
+  substance all through, or parts they can point at. Anything adults argue over (ลูกฟุตบอล,
+  เข็มขัด, ขวดแก้วที่มีฝา) stays out, and materials stay inside the eight the book teaches —
+  ไม้ โลหะ แก้ว พลาสติก ยาง กระดาษ ผ้า หิน.
+- Note the names: a single-material object is usually *called* after its material (ช้อนไม้,
+  หลอดพลาสติก) while a multi one often is not. That is how Thai names real objects, and the
+  worksheet does it too, so it is left alone — but เก้าอี้ไม้, ประตูไม้, กระทะเหล็ก and
+  สมุดเย็บลวด are in the multi half on purpose, to stop "the name says a material" from
+  becoming the whole strategy.
+- All 50 rows exist at once. `.tbody` is the only thing that scrolls (`#game` is the usual
+  fixed full-screen flex column), so the sticky header, the counter and ตรวจคำตอบ never leave
+  the screen. `.thead .span` takes its width from `--cellw` — the same var the cells use — or
+  the `ทำจาก` banner stops lining up with the two columns under it.
+- `setPick()` is the whole interaction: a tap ticks, the same tap again clears, the other
+  column moves the tick. The tick is CSS (`.r.c1 .cell.one .box`), not markup, so a row can
+  never show two.
+- `check()` refuses to grade a half-finished sheet. Instead of a dead button it scrolls to the
+  first blank row, flashes it, and says how many are left — a child who cannot find the one
+  they skipped in 50 rows will just press the button again.
+- `finish()` grades **only the rows that were answered**, which is what makes `⬅` safe: leaving
+  half way reports `๑๒ / ๕๐ ข้อ` instead of throwing the work away. `game.reason` `quit` vs
+  `done` picks the medal and title.
+- The record (`mow_best`) only moves on a finished full sheet — `🔁 ทบทวนเฉพาะข้อที่ผิด` replays
+  the missed items as a short sheet of its own, and 6 out of 6 is not a better score than 44.
+- The start screen collects ชื่อจริง / เลขที่ / ห้อง, refuses to start until all three are
+  filled (marking the first empty one), keeps them in `mow_who` so the child does not retype
+  them, and prints them on the sheet and on the results like a real worksheet header.
+- Persisted keys: `mow_best`, `mow_who`, `mow_sound`, `mow_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.
