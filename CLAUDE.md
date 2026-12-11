@@ -260,6 +260,10 @@ spanning the two tick columns, numbered rows — and it should keep looking like
 - The start screen collects ชื่อจริง / เลขที่ / ห้อง, refuses to start until all three are
   filled (marking the first empty one), keeps them in `mow_who` so the child does not retype
   them, and prints them on the sheet and on the results like a real worksheet header.
+- The logo is `✓`, a text glyph rather than a colour emoji, so unlike every other game's
+  favicon it carries no colour of its own: it needs the green plate in the favicon SVG and
+  `.mascot.tick{color:#fff}` on the start screen, or it renders near-black on a dark tab and
+  on the purple gradient. The same goes for any other dingbat used as a logo.
 - Persisted keys: `mow_best`, `mow_who`, `mow_sound`, `mow_music`.
 
 ## Adding a game

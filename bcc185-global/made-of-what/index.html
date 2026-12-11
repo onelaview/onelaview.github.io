@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>ทำจากอะไร? — Made of What</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232a9d5c'/><text x='50' y='54' font-size='68' font-family='sans-serif' font-weight='bold' text-anchor='middle' dominant-baseline='central' fill='%23ffffff'>✓</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+Thai:wght@500;700;900&display=swap" rel="stylesheet">
@@ -30,6 +30,8 @@ body{
 }
 .overlay[hidden]{display:none!important}
 .mascot{font-size:clamp(44px,12vw,70px);line-height:1;animation:bob 2.4s ease-in-out infinite}
+/* ✓ carries no colour of its own — left alone it is near-black on the purple gradient */
+.mascot.tick{color:#fff;font-weight:900;text-shadow:0 5px 0 #3b2a8666}
 @keyframes bob{50%{transform:translateY(-9px)}}
 h1{margin:0;font-size:clamp(25px,6.6vw,38px);font-weight:900;color:#fff;text-shadow:0 4px 0 #3b2a8666}
 .sub{margin:0;color:#ffffffdd;font-weight:700;font-size:clamp(13px,3.6vw,16px)}
@@ -155,7 +157,7 @@ input.bad{border-color:var(--bad);animation:shake .4s}
 
 <!-- ======================= หน้าแรก ======================= -->
 <section class="overlay" id="start">
-  <div class="mascot">🔍</div>
+  <div class="mascot tick">✓</div>
   <h1>ทำจากอะไร?</h1>
   <p class="sub">การสังเกตชนิดของวัสดุที่ใช้ทำวัตถุ · วิทยาศาสตร์ ป.๑</p>
 
