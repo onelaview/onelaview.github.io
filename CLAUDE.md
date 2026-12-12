@@ -274,6 +274,48 @@ spanning the two tick columns, numbered rows — and it should keep looking like
   `MUSVOL`; raise a single voice's gain rather than that if something needs to come forward.
 - Persisted keys: `mow_best`, `mow_who`, `mow_sound`, `mow_music`.
 
+## Architecture of 汉语赛车 (Chinese Racer)
+
+`bcc185-global/chinese-race/index.html` — a two-lane race against Claude. A Chinese question
+appears, three Chinese sentences are offered, and a right answer drives the child's car
+forward while Claude's rolls on by itself. First to the chequered strip wins.
+
+- `BANK` is `[question, pinyin, Thai, right answer, distractor 1, distractor 2]` and the
+  teaching point is **not** vocabulary, it is the person shift between a question and its
+  reply. So **distractor 1 is always the right sentence with the wrong person** (你↔我,
+  她↔我, 他们↔我们) or the wrong time word (今天↔明天↔昨天) — whichever the question turns
+  on — and distractor 2 is a well-formed sentence answering some *other* question, so
+  "which one looks like Chinese" is not a strategy either. A check on the data should find
+  distractor 1 around 0.8 similar to the answer and distractor 2 around 0.65.
+- Exactly one choice must be a valid reply. Open questions (`谁的书？`, `你爱爸爸还是妈妈？`)
+  have no single right answer and are kept out. Where the reply states a fact the child
+  cannot know — a name, a date — the item still grades, because the other two choices are
+  not valid replies to that question whatever the fact is.
+- The race is distance, not questions: `G.me` and `G.ai` are 0..100. A right answer adds
+  `G.step` (100/`G.need`), and every third in a row adds `TURBO_BONUS` on top, so a clean run
+  finishes in 11 rather than 12. Claude is pure clock — `G.ai = elapsed / G.aiMs * 100` — and
+  the three buttons on the start screen only set `aiMs`. A wrong answer costs no distance; it
+  costs `STALL` ms of spinning, which is distance to Claude because his clock never stops.
+- `place()` maps 0..100 onto 16%..90% of the lane. Not 0..100%: the left end is where the
+  name labels sit and the right end is the chequered finish strip, so a car at "100" has to
+  land on the strip rather than the edge of the screen.
+- The countdown runs before `G.startedAt` is set, so Claude does not gain three seconds on a
+  child who is still reading. `loop()` checks the player's position **first**, so a dead heat
+  is a win for the child.
+- The lead chip needs a dead band (±3) around level. Claude is ahead by a hair's breadth on
+  the very first frame, and a game that says ตามหลัง 😣 before the child has read anything is
+  simply unkind.
+- `🔁 ซ้อมเฉพาะข้อที่ผิด` sets `G.source` to the missed questions and `G.need` to how many
+  there are. `nextQ()` refills the pool **from `G.source`**, not from `BANK` — refilling from
+  the bank turns a one-question practice round into a full race against a one-question
+  finish line. The record is only written for a won full race (`G.full`), so a practice round
+  cannot set one.
+- Speech mirrors the other Chinese games: `speakZh()` picks a `zh*` voice and reads the
+  question on arrival, the 🔊 repeats it, and a miss reads the correct sentence back. Phones
+  without a Chinese voice just stay quiet.
+- Persisted keys: `cnr_best_<aiMs>` (best winning time per rival speed), `cnr_sound`,
+  `cnr_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.

@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>汉语赛车 — แข่งรถภาษาจีน</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+Thai:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --me:#ffd34e; --ai:#9b7bff; --road:#3b3550; --paper:#fffdf5; --ink:#2b2350; --line:#d9d2ea;
+  --good:#20c46a; --bad:#ff4d6d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  font-family:"Noto Sans Thai","Baloo 2","Comic Sans MS",system-ui,sans-serif;
+  color:var(--ink);background:linear-gradient(170deg,#6a4cff,#00c9c9);
+  -webkit-user-select:none;user-select:none;
+}
+.overlay{
+  position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+  background:linear-gradient(170deg,#6a4cff,#00c9c9);text-align:center;
+}
+.overlay[hidden]{display:none!important}
+.mascot{font-size:clamp(44px,12vw,70px);line-height:1;animation:zoom 2.6s ease-in-out infinite}
+@keyframes zoom{0%,100%{transform:translateX(-10px)}50%{transform:translateX(10px)}}
+h1{margin:0;font-size:clamp(25px,6.6vw,38px);font-weight:900;color:#fff;text-shadow:0 4px 0 #3b2a8666}
+.sub{margin:0;color:#ffffffdd;font-weight:700;font-size:clamp(13px,3.6vw,16px)}
+.panel{width:min(94vw,440px);background:#fffffff2;border-radius:26px;padding:14px;
+  box-shadow:0 9px 0 #2a166b3d;text-align:left}
+.rule{display:flex;gap:11px;align-items:flex-start;padding:9px 2px;border-bottom:1px dashed var(--line);
+  font-size:15px;font-weight:700}
+.rule:last-child{border:0}
+.rule .ic{flex:none;font-size:22px;width:28px;text-align:center}
+.rule small{display:block;font-weight:700;color:#7a6b96;font-size:13px;margin-top:2px}
+
+/* ---------- เลือกคู่แข่ง ---------- */
+.levels{display:flex;gap:8px;width:min(94vw,440px)}
+.lv{flex:1 1 0;border:0;border-radius:20px;padding:11px 6px;cursor:pointer;font-family:inherit;
+  background:#ffffffd9;color:#4b3b8f;font-weight:900;font-size:15px;box-shadow:0 6px 0 #2a166b33}
+.lv small{display:block;font-size:12px;font-weight:800;color:#7a6b96;margin-top:2px}
+.lv.on{background:linear-gradient(170deg,#ffe066,#ffc93c);color:#4a3a00;box-shadow:0 6px 0 #d99b00}
+.lv.on small{color:#7a5a00}
+.lv:active{transform:translateY(3px)}
+
+.bigbtn{width:min(94vw,440px);border:0;border-radius:24px;padding:15px 18px;cursor:pointer;
+  font-family:inherit;font-size:clamp(19px,5.2vw,24px);font-weight:900;color:#4a3a00;
+  background:linear-gradient(170deg,#ffe066,#ffc93c);box-shadow:0 8px 0 #d99b00}
+.bigbtn small{display:block;font-size:14px;font-weight:800;opacity:.78;margin-top:2px}
+.bigbtn:active{transform:translateY(5px);box-shadow:0 3px 0 #d99b00}
+.bigbtn.alt{background:#fff;color:#4b3b8f;box-shadow:0 8px 0 #c9c1e6}
+.bigbtn.alt:active{box-shadow:0 3px 0 #c9c1e6}
+.bigbtn.red{background:linear-gradient(170deg,#ff8a6b,#ff5f3d);color:#fff;box-shadow:0 8px 0 #c53a1e}
+.bigbtn.red:active{box-shadow:0 3px 0 #c53a1e}
+.backlink{color:#ffffffe6;font-weight:800;text-decoration:none;font-size:15px;padding:6px}
+
+/* ======================= สนามแข่ง ======================= */
+#game{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;gap:9px;
+  padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#game[hidden]{display:none!important}
+.top{flex:none;display:flex;align-items:center;gap:7px}
+.iconbtn{flex:none;width:40px;height:40px;border:0;border-radius:13px;background:#ffffffe8;
+  font-size:18px;cursor:pointer;box-shadow:0 4px 0 #2a166b33}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2a166b33}
+.iconbtn.off{opacity:.45}
+.chip{flex:1 1 auto;min-width:0;background:#ffffffe8;border-radius:13px;padding:7px 10px;
+  font-weight:900;font-size:14px;text-align:center;box-shadow:0 4px 0 #2a166b33;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.track{flex:none;background:linear-gradient(180deg,#8fd4ff,#bde9ff);border-radius:20px;
+  padding:8px 8px 9px;box-shadow:0 7px 0 #2a166b3d;position:relative;overflow:hidden}
+.lane{position:relative;height:clamp(40px,11.5vw,58px);border-radius:12px;margin-top:6px;
+  background:var(--road);
+  background-image:repeating-linear-gradient(90deg,#ffffff00 0 22px,#ffffff66 22px 40px);
+  background-size:62px 100%;background-repeat:repeat-x;background-position-y:center;
+  box-shadow:inset 0 0 0 3px #00000022}
+.lane:first-of-type{margin-top:0}
+.lane .who{position:absolute;left:7px;top:3px;font-size:11px;font-weight:900;color:#fff;
+  text-shadow:0 2px 0 #0006;z-index:2}
+.car{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:clamp(26px,7.4vw,36px);
+  line-height:1;z-index:3;transition:left .45s cubic-bezier(.2,.9,.3,1);filter:drop-shadow(0 3px 2px #0005)}
+.car.spin{animation:spin .6s ease}
+@keyframes spin{50%{transform:translate(-50%,-50%) rotate(180deg) scale(.85)}
+                100%{transform:translate(-50%,-50%) rotate(360deg)}}
+.car.boost::after{content:"💨";position:absolute;right:88%;top:22%;font-size:.62em;animation:puff .5s ease}
+@keyframes puff{from{opacity:1;transform:translateX(6px)}to{opacity:0;transform:translateX(-16px)}}
+.finish{position:absolute;right:8px;top:8px;bottom:9px;width:11px;border-radius:4px;z-index:1;
+  background:repeating-conic-gradient(#fff 0 25%,#1c1830 0 50%) 0 0/11px 11px}
+.flagtop{position:absolute;right:4px;top:-3px;font-size:15px;z-index:4}
+
+/* ---------- คำถาม ---------- */
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:9px}
+.qcard{flex:0 1 auto;min-height:21vh;max-height:40vh;background:var(--paper);border-radius:22px;padding:12px 12px 13px;
+  box-shadow:0 8px 0 #2a166b3d;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:4px;text-align:center;position:relative;overflow:hidden}
+.hanzi{font-size:clamp(25px,7.4vw,38px);font-weight:900;line-height:1.35;letter-spacing:1px}
+.pinyin{font-size:clamp(13px,3.6vw,16px);font-weight:800;color:#7a6b96;letter-spacing:.3px}
+.thai{font-size:clamp(13px,3.6vw,16px);font-weight:800;color:#4b3b8f}
+.saybtn{position:absolute;right:8px;top:8px;width:34px;height:34px;border:0;border-radius:11px;
+  background:#efe9ff;font-size:16px;cursor:pointer}
+.saybtn:active{transform:scale(.92)}
+.verdict{font-size:clamp(14px,3.9vw,17px);font-weight:900;line-height:1.4;min-height:1.1em}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.verdict .why{display:block;font-weight:800;color:#5a4d7e;font-size:.9em;margin-top:2px}
+
+.choices{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.choice{flex:1 1 0;min-height:52px;border:0;border-radius:18px;padding:11px 12px;cursor:pointer;font-family:inherit;
+  background:#ffffffee;color:var(--ink);box-shadow:0 6px 0 #2a166b33;text-align:center;
+  font-size:clamp(18px,5vw,23px);font-weight:800;letter-spacing:.5px;transition:transform .09s,filter .09s}
+.choice:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #2a166b33}
+.choice:disabled{cursor:default}
+.choice.good{background:linear-gradient(170deg,#7ee2a8,#20c46a);color:#fff;box-shadow:0 6px 0 #159a51}
+.choice.bad{background:#e7e2f2;color:#9f95b8;opacity:.7}
+
+/* ---------- ผลการแข่ง ---------- */
+.scorebig{font-size:46px;font-weight:950;color:#3b2a86;line-height:1.05;text-align:center}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-weight:800;font-size:15px;
+  border-bottom:1px dashed var(--line)}
+.row:last-child{border:0}
+.review h3{margin:2px 0 8px;font-size:16px;text-align:center}
+.review h3 .cnt{color:#7a6b96;font-weight:800}
+.list{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:15px;font-weight:750;line-height:1.5}
+.list div{padding:7px 2px;border-bottom:1px dashed var(--line)}
+.list div:last-child{border:0}
+.list .q{font-weight:900}
+.list .a{display:block;color:var(--good);font-weight:900}
+.list .gave{display:block;color:var(--bad);font-size:13px;font-weight:800}
+.list .py{display:block;color:#7a6b96;font-size:12.5px;font-weight:800}
+.conf{position:fixed;z-index:30;width:11px;height:11px;border-radius:3px;pointer-events:none}
+@media(max-height:680px){
+  .hanzi{font-size:clamp(22px,6.4vw,30px)}.choice{padding:9px 10px;font-size:clamp(17px,4.6vw,20px)}
+  .lane{height:clamp(36px,10vw,48px)}.iconbtn{width:37px;height:37px}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= หน้าแรก ======================= -->
+<section class="overlay" id="start">
+  <div class="mascot">🏎️</div>
+  <h1>汉语赛车</h1>
+  <p class="sub">แข่งรถตอบคำถามภาษาจีน · ชนะ Claude ให้ได้!</p>
+
+  <div class="panel">
+    <div class="rule"><span class="ic">❓</span><span>อ่านคำถามภาษาจีน แล้วเลือก<b>ประโยคตอบที่ถูกต้อง</b>
+      <small>เช่น 她爱她的父亲吗？ ต้องตอบ 她非常爱她的父亲。 ไม่ใช่ 我非常爱我的父亲。</small></span></div>
+    <div class="rule"><span class="ic">🏎️</span><span>ตอบถูก รถของหนูพุ่งไปข้างหน้า ตอบผิดรถหมุนติ้ว เสียเวลา
+      <small>ตอบถูกติดกัน ๓ ข้อ ได้เทอร์โบ 🚀 พุ่งไกลเป็นพิเศษ</small></span></div>
+    <div class="rule"><span class="ic">🤖</span><span>Claude วิ่งไปเรื่อยๆ ไม่หยุด ต้องตอบให้ทันก่อนถึงเส้นชัย
+      <small>ตอบถูก ๑๒ ข้อ = ถึงเส้นชัยพอดี</small></span></div>
+  </div>
+
+  <p class="sub" style="margin-top:2px">เลือกความเร็วของ Claude</p>
+  <div class="levels" id="levels">
+    <button class="lv" data-ms="170000">🐢 ช้า<small>๒ นาที ๕๐ วิ</small></button>
+    <button class="lv on" data-ms="120000">🚗 ปกติ<small>๒ นาที</small></button>
+    <button class="lv" data-ms="85000">🚀 เร็ว<small>๑ นาที ๒๕ วิ</small></button>
+  </div>
+
+  <button class="bigbtn" id="playBtn">▶ เข้าเส้นสตาร์ท<small>๑๒ ข้อ · สุ่มคำถามใหม่ทุกครั้ง</small></button>
+  <a class="backlink" href="../">← All games</a>
+</section>
+
+<!-- ======================= การแข่ง ======================= -->
+<main id="game" hidden>
+  <div class="top">
+    <button class="iconbtn" id="homeBtn" aria-label="ออกจากการแข่ง">⬅</button>
+    <div class="chip">ถูก <b id="okLbl">๐</b>/<span id="needLbl">๑๒</span> · <span id="posLbl">กำลังแข่ง</span></div>
+    <button class="iconbtn" id="soundBtn" aria-label="เสียง">🔈</button>
+    <button class="iconbtn" id="musicBtn" aria-label="เพลง">🎵</button>
+  </div>
+
+  <div class="track">
+    <span class="flagtop">🏁</span>
+    <div class="finish"></div>
+    <div class="lane" id="laneMe"><span class="who">หนู</span><div class="car" id="carMe">🏎️</div></div>
+    <div class="lane" id="laneAi"><span class="who">Claude</span><div class="car" id="carAi">🤖</div></div>
+  </div>
+
+  <div class="stage">
+    <div class="qcard">
+      <button class="saybtn" id="sayBtn" aria-label="ฟังคำถามอีกครั้ง">🔊</button>
+      <div class="hanzi" id="qHanzi"></div>
+      <div class="pinyin" id="qPinyin"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+  </div>
+</main>
+
+<!-- ======================= ผลการแข่ง ======================= -->
+<section class="overlay" id="end" hidden>
+  <div class="mascot" id="medal">🥇</div>
+  <h1 id="endTitle">ชนะแล้ว!</h1>
+  <div class="panel">
+    <div class="scorebig" id="endScore">🥇 ที่ ๑</div>
+    <div class="row"><span>✅ ตอบถูก</span><b id="rOk">๐ ข้อ</b></div>
+    <div class="row"><span>❌ ตอบผิด</span><b id="rNo">๐ ข้อ</b></div>
+    <div class="row"><span>⏱ เวลาที่ใช้</span><b id="rTime">๐ วินาที</b></div>
+    <div class="row"><span>🚀 เทอร์โบที่ได้</span><b id="rTurbo">๐ ครั้ง</b></div>
+    <div class="row"><span>🏁 สถิติที่ดีที่สุด</span><b id="rBest">—</b></div>
+  </div>
+
+  <div class="review panel" id="wrongPanel" hidden>
+    <h3>❌ ข้อที่ตอบผิด <span class="cnt" id="wrongCnt"></span></h3>
+    <div class="list" id="wrongList"></div>
+  </div>
+
+  <button class="bigbtn" id="againBtn">▶ แข่งอีกครั้ง</button>
+  <button class="bigbtn red" id="retryBtn" hidden>🔁 ซ้อมเฉพาะข้อที่ผิด</button>
+  <button class="bigbtn alt" id="menuBtn">🏠 หน้าแรก</button>
+  <a class="backlink" href="../">← All games</a>
+</section>
+
+<script>
+/* ===================== คลังคำถาม =====================
+   [คำถาม, พินอิน, คำแปลไทย, คำตอบที่ถูก, ตัวลวง 1, ตัวลวง 2]
+
+   INVARIANT: exactly ONE choice is a well-formed reply to the question asked.
+   ตัวลวง 1 is always the right sentence with the WRONG PERSON (你↔我, 她↔我, 他们↔我们)
+   or the wrong time word (今天↔明天↔昨天) — whichever the question actually turns on.
+   That shift is the whole lesson: a child who reads 她爱她的父亲吗？and answers
+   我非常爱我的父亲。has the vocabulary and still got it wrong.
+   ตัวลวง 2 is a grammatical sentence that answers some OTHER question, so guessing by
+   "which one looks like Chinese" does not work either.
+   Open questions with no single right reply (谁的书？ 你爱爸爸还是妈妈？) are left out;
+   where the answer is a fact the child cannot know (a name, a date), the other two choices
+   are still not valid replies, so the item stays gradable. */
+const BANK=[
+ ["你叫什么名字？","nǐ jiào shénme míngzi?","เธอชื่ออะไร","我叫小明。","你叫小明。","我是老师。"],
+ ["她爱她的父亲吗？","tā ài tā de fùqīn ma?","เธอรักพ่อของเธอไหม","她非常爱她的父亲。","我非常爱我的父亲。","她非常爱她的学校。"],
+ ["你爱你的母亲吗？","nǐ ài nǐ de mǔqīn ma?","หนูรักแม่ของหนูไหม","我非常爱我的母亲。","你非常爱你的母亲。","我非常爱我的老师。"],
+ ["你是学生吗？","nǐ shì xuéshēng ma?","หนูเป็นนักเรียนไหม","我是学生。","你是学生。","我是老师。"],
+ ["他是你的老师吗？","tā shì nǐ de lǎoshī ma?","เขาเป็นครูของหนูไหม","他是我的老师。","他是你的老师。","他是我的学生。"],
+ ["今天几月几号？","jīntiān jǐ yuè jǐ hào?","วันนี้วันที่เท่าไหร่","今天五月八号。","明天五月八号。","今天星期一。"],
+ ["明天你去学校吗？","míngtiān nǐ qù xuéxiào ma?","พรุ่งนี้หนูไปโรงเรียนไหม","明天我去学校。","明天你去学校。","昨天我去学校。"],
+ ["你学汉语吗？","nǐ xué Hànyǔ ma?","หนูเรียนภาษาจีนไหม","我学汉语。","你学汉语。","我学英语。"],
+ ["你回家吗？","nǐ huí jiā ma?","หนูกลับบ้านไหม","我回家。","你回家。","我回学校。"],
+ ["这是你的书吗？","zhè shì nǐ de shū ma?","นี่หนังสือของหนูไหม","这是我的书。","这是你的书。","这是我的名字。"],
+ ["你好吗？","nǐ hǎo ma?","หนูสบายดีไหม","我很好。","你很好。","我叫小明。"],
+ ["他叫什么名字？","tā jiào shénme míngzi?","เขาชื่ออะไร","他叫王明。","我叫王明。","他是学生。"],
+ ["她是学生吗？","tā shì xuéshēng ma?","เธอเป็นนักเรียนไหม","她是学生。","我是学生。","她是我的母亲。"],
+ ["你的父亲是老师吗？","nǐ de fùqīn shì lǎoshī ma?","พ่อของหนูเป็นครูไหม","我的父亲是老师。","你的父亲是老师。","我的父亲是学生。"],
+ ["昨天你在家吗？","zuótiān nǐ zài jiā ma?","เมื่อวานหนูอยู่บ้านไหม","昨天我在家。","昨天你在家。","明天我在家。"],
+ ["你喜欢汉语吗？","nǐ xǐhuan Hànyǔ ma?","หนูชอบภาษาจีนไหม","我很喜欢汉语。","你很喜欢汉语。","我很喜欢我的名字。"],
+ ["这是你的学校吗？","zhè shì nǐ de xuéxiào ma?","นี่โรงเรียนของหนูไหม","这是我的学校。","这是你的学校。","这是我的家。"],
+ ["你爱你的家吗？","nǐ ài nǐ de jiā ma?","หนูรักบ้านของหนูไหม","我非常爱我的家。","你非常爱你的家。","我非常爱我的书。"],
+ ["明天是几号？","míngtiān shì jǐ hào?","พรุ่งนี้วันที่เท่าไหร่","明天是六号。","今天是六号。","明天是星期六。"],
+ ["你的老师好吗？","nǐ de lǎoshī hǎo ma?","ครูของหนูสบายดีไหม","我的老师很好。","你的老师很好。","我的老师叫王明。"],
+ ["你会说汉语吗？","nǐ huì shuō Hànyǔ ma?","หนูพูดภาษาจีนได้ไหม","我会说汉语。","你会说汉语。","我会去学校。"],
+ ["他们是学生吗？","tāmen shì xuéshēng ma?","พวกเขาเป็นนักเรียนไหม","他们是学生。","我们是学生。","他们是我的书。"],
+ ["你有几个哥哥？","nǐ yǒu jǐ ge gēge?","หนูมีพี่ชายกี่คน","我有一个哥哥。","你有一个哥哥。","我有一个名字。"],
+ ["她回家了吗？","tā huí jiā le ma?","เธอกลับบ้านแล้วหรือยัง","她回家了。","我回家了。","她去学校了。"],
+ ["今天星期几？","jīntiān xīngqī jǐ?","วันนี้วันอะไร","今天星期一。","明天星期一。","今天八号。"],
+ ["你的学校大吗？","nǐ de xuéxiào dà ma?","โรงเรียนของหนูใหญ่ไหม","我的学校很大。","你的学校很大。","我的家很大。"],
+ ["你是老师吗？","nǐ shì lǎoshī ma?","หนูเป็นครูไหม","我不是老师，我是学生。","你不是老师，你是学生。","他不是老师。"],
+ ["她爱她的老师吗？","tā ài tā de lǎoshī ma?","เธอรักครูของเธอไหม","她很爱她的老师。","我很爱我的老师。","她很爱她的家。"],
+ ["你的名字是什么？","nǐ de míngzi shì shénme?","ชื่อของหนูคืออะไร","我的名字是小红。","你的名字是小红。","我的学校是小红。"],
+ ["他回学校了吗？","tā huí xuéxiào le ma?","เขากลับไปโรงเรียนแล้วหรือยัง","他回学校了。","我回学校了。","他回家了。"],
+];
+const QS=BANK.map(b=>({q:b[0],py:b[1],th:b[2],a:b[3],w:[b[4],b[5]]}));
+
+/* ===================== ค่าของเกม ===================== */
+const NEED=12;                 /* ตอบถูกกี่ข้อถึงเส้นชัย */
+const STEP=100/NEED;
+const TURBO_EVERY=3;           /* ตอบถูกติดกันกี่ข้อถึงได้เทอร์โบ */
+const TURBO_BONUS=STEP*.5;
+const STALL=1400;              /* ตอบผิดแล้วรถหมุน เสียเวลาเท่านี้ */
+
+/* ===================== ตัวช่วย ===================== */
+const $=id=>document.getElementById(id);
+const THD="๐๑๒๓๔๕๖๗๘๙";
+const th=n=>String(n).replace(/\d/g,d=>THD[+d]);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const secs=ms=>th(Math.round(ms/1000))+" วินาที";
+
+/* ===================== เสียงพูด ===================== */
+let thVoice=null,zhVoice=null;
+function pickVoices(){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    thVoice=vs.find(v=>/^th/i.test(v.lang))||null;
+    zhVoice=vs.find(v=>/^zh/i.test(v.lang))||null;
+  }catch(e){}
+}
+if("speechSynthesis" in window){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
+function speak(text,lang,voice,rate){
+  if(!soundOn||!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang||"th-TH";if(voice)u.voice=voice;u.rate=rate||.85;u.pitch=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const speakZh=t=>speak(t,"zh-CN",zhVoice,.8);
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ===================== เสียงดนตรี / เอฟเฟกต์ ===================== */
+const MUSVOL=.14;
+let AC=null,musG=null,sfxG=null,soundOn=localStorage.getItem("cnr_sound")!=="0",
+    musicOn=localStorage.getItem("cnr_music")==="1",musTimer=0,musStep=0,musNext=0;
+function ac(){
+  if(AC)return AC;
+  try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}
+  musG=AC.createGain();musG.gain.value=musicOn?MUSVOL:0;musG.connect(AC.destination);
+  sfxG=AC.createGain();sfxG.gain.value=.3;sfxG.connect(AC.destination);
+  return AC;
+}
+function tone(f,t,dur,type,gain,dest){
+  if(!AC)return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain==null?.5:gain,t+.012);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(dest||sfxG);o.start(t);o.stop(t+dur+.02);
+}
+let NBUF=null;
+function noiseBuf(){
+  if(NBUF)return NBUF;
+  const n=(AC.sampleRate*.3)|0;NBUF=AC.createBuffer(1,n,AC.sampleRate);
+  const d=NBUF.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  return NBUF;
+}
+function hat(t,gain,dest){
+  const s=AC.createBufferSource();s.buffer=noiseBuf();
+  const f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=6000;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(gain,t+.003);
+  g.gain.exponentialRampToValueAtTime(.0005,t+.06);
+  s.connect(f);f.connect(g);g.connect(dest||musG);s.start(t);s.stop(t+.08);
+}
+function kick(t,dest){
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine";o.frequency.setValueAtTime(150,t);
+  o.frequency.exponentialRampToValueAtTime(48,t+.1);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.6,t+.006);
+  g.gain.exponentialRampToValueAtTime(.001,t+.19);
+  o.connect(g);g.connect(dest||musG);o.start(t);o.stop(t+.21);
+}
+function sfx(kind){
+  if(!soundOn||!ac())return;
+  const t=AC.currentTime;
+  if(kind==="right"){[659,880,1047].forEach((f,i)=>tone(f,t+i*.06,.2,"triangle",.45))}
+  else if(kind==="wrong"){tone(200,t,.18,"sawtooth",.32);tone(150,t+.11,.22,"sawtooth",.26)}
+  else if(kind==="turbo"){
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type="sawtooth";o.frequency.setValueAtTime(260,t);
+    o.frequency.exponentialRampToValueAtTime(1500,t+.38);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.3,t+.04);
+    g.gain.exponentialRampToValueAtTime(.001,t+.42);
+    o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+.44);
+  }
+  else if(kind==="win"){[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.1,.45,"triangle",.4))}
+  else if(kind==="lose"){[440,392,330,262].forEach((f,i)=>tone(f,t+i*.14,.35,"triangle",.35))}
+  else if(kind==="go"){tone(880,t,.3,"square",.4)}
+  else if(kind==="beep"){tone(523,t,.18,"square",.35)}
+}
+/* a driving eight-bar loop — i–VI–III–VII twice, the second half with an octave lift */
+const STEPM=.1143;                                   /* 1/16 at ~131bpm */
+const ROOTS=[110,87,131,98], FIFTHS=[165,131,196,147];
+const CH=[[220,262,330],[175,220,262],[262,330,392],[196,247,294]];
+const PENTA=[0,440,523,587,659,784,880];
+const MEL=[
+  [5,0,4,0, 3,0,0,4, 0,5,0,0, 3,0,0,0],
+  [3,0,2,0, 1,0,2,0, 3,0,0,0, 2,0,0,0],
+  [4,0,5,0, 6,0,5,0, 4,0,3,0, 2,0,0,0],
+  [3,0,0,4, 0,3,0,2, 0,0,1,0, 0,0,0,0],
+  [6,0,5,0, 4,0,5,0, 6,0,0,0, 5,0,0,0],
+  [4,0,3,0, 2,0,3,0, 4,0,0,0, 3,0,0,0],
+  [0,0,5,0, 6,0,5,0, 4,0,3,0, 0,0,0,0],
+  [1,0,2,0, 3,0,4,0, 5,0,6,0, 5,0,4,0],
+];
+const LOOP=MEL.length*16;
+function musicTick(){
+  if(!AC)return;
+  while(musNext<AC.currentTime+.25){
+    const bar=(musStep/16)|0,st=musStep%16,c=bar&3,t=musNext,drums=bar!==6;
+    if(st%4===0)            tone(ROOTS[c],t,.3,"sawtooth",.2,musG);     /* driving bass */
+    if(st%4===2)            tone(FIFTHS[c],t,.16,"sawtooth",.12,musG);
+    if(st===4||st===12)     CH[c].forEach(f=>tone(f,t,.3,"square",.045,musG));
+    const n=MEL[bar][st];
+    if(n)                   tone(PENTA[n],t,.26,"triangle",.1,musG);
+    if(drums&&st%2===0)     hat(t,st%4===2?.085:.04);
+    if(drums&&(st===0||st===6||st===8||st===14)) kick(t);
+    musNext+=STEPM;musStep=(musStep+1)%LOOP;
+  }
+}
+function musicPlay(){if(!ac())return;if(musNext<AC.currentTime)musNext=AC.currentTime+.05;
+  if(!musTimer)musTimer=setInterval(musicTick,60);musG.gain.setTargetAtTime(musicOn?MUSVOL:0,AC.currentTime,.1)}
+function musicPause(){if(AC&&musG)musG.gain.setTargetAtTime(0,AC.currentTime,.1)}
+
+/* ===================== สถานะการแข่ง ===================== */
+const G={live:false,busy:false,me:0,ai:0,aiMs:120000,need:NEED,step:STEP,
+         pool:[],source:[],q:null,ok:0,no:0,streak:0,turbo:0,log:[],startedAt:0,
+         raf:0,last:0,scrollMe:0,scrollAi:0,pSpeed:70,result:"win",full:true};
+let aiMsPick=120000;
+
+/* รถวิ่งจาก 16% ถึง 90% — เริ่มพ้นป้ายชื่อ และจบที่แถบธงตาหมากรุก ไม่ใช่ขอบจอ */
+const place=(el,pos)=>{el.style.left=(16+Math.max(0,Math.min(100,pos))*.74)+"%"};
+
+function loop(now){
+  if(!G.live)return;
+  const dt=Math.min(.05,(now-G.last)/1000||0);G.last=now;
+  G.ai=(now-G.startedAt)/G.aiMs*100;
+  place($("carAi"),G.ai);
+  G.pSpeed+=(70-G.pSpeed)*Math.min(1,dt*2.2);           /* เร่งแล้วค่อยๆ ผ่อน */
+  G.scrollMe-=G.pSpeed*dt;G.scrollAi-=70*dt;
+  $("laneMe").style.backgroundPositionX=G.scrollMe+"px";
+  $("laneAi").style.backgroundPositionX=G.scrollAi+"px";
+  const lead=G.me>G.ai+3?"นำอยู่ 🏎️":G.ai>G.me+3?"ตามหลัง 😣":"สูสี 😮‍💨";
+  if(lead!==G.lead){G.lead=lead;$("posLbl").textContent=lead}
+  if(G.me>=100){G.result="win";return finish()}
+  if(G.ai>=100){G.result="lose";return finish()}
+  G.raf=requestAnimationFrame(loop);
+}
+
+/* ===================== หนึ่งคำถาม ===================== */
+function nextQ(){
+  if(!G.live)return;
+  if(!G.pool.length)G.pool=shuffle(G.source.slice()).filter(q=>q!==G.q||G.source.length===1);
+  G.q=G.pool.shift();
+  $("qHanzi").textContent=G.q.q;
+  $("qPinyin").textContent=G.q.py;
+  $("verdict").textContent="";$("verdict").className="verdict";
+  const opts=shuffle([G.q.a,G.q.w[0],G.q.w[1]]);
+  $("choices").replaceChildren(...opts.map(txt=>{
+    const b=document.createElement("button");
+    b.className="choice";b.textContent=txt;
+    b.onclick=()=>answer(b,txt);
+    return b;
+  }));
+  G.busy=false;
+  setTimeout(()=>{if(G.live&&G.q)speakZh(G.q.q)},320);
+}
+function answer(btn,txt){
+  if(!G.live||G.busy)return;
+  G.busy=true;
+  const q=G.q,right=txt===q.a;
+  [...$("choices").children].forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===q.a)b.classList.add("good");
+    else if(b===btn)b.classList.add("bad");
+  });
+  if(right){
+    G.ok++;G.streak++;
+    let gain=G.step,turbo=false;
+    if(G.streak%TURBO_EVERY===0){gain+=TURBO_BONUS;turbo=true;G.turbo++}
+    G.me+=gain;
+    place($("carMe"),G.me);
+    G.pSpeed=turbo?620:380;                       /* ถนนไหลเร็วขึ้น = รู้สึกว่าเร่ง */
+    const car=$("carMe");car.classList.remove("boost");void car.offsetWidth;car.classList.add("boost");
+    sfx(turbo?"turbo":"right");buzz(14);
+    $("verdict").className="verdict ok";
+    $("verdict").innerHTML=(turbo?"🚀 เทอร์โบ! ":"✅ ถูกต้อง! ")+esc(q.a)
+      +'<span class="why">'+esc(q.th)+"</span>";
+    $("okLbl").textContent=th(G.ok);
+    setTimeout(()=>{if(G.live)nextQ()},turbo?1100:850);
+  }else{
+    G.no++;G.streak=0;
+    G.log.push({q:q.q,py:q.py,th:q.th,a:q.a,gave:txt});
+    const car=$("carMe");car.classList.remove("spin");void car.offsetWidth;car.classList.add("spin");
+    sfx("wrong");buzz(45);
+    $("verdict").className="verdict no";
+    $("verdict").innerHTML="❌ ต้องตอบว่า "+esc(q.a)
+      +'<span class="why">'+esc(q.th)+"</span>";
+    setTimeout(()=>{if(G.live)speakZh(q.a)},260);
+    setTimeout(()=>{if(G.live)nextQ()},STALL);
+  }
+}
+
+/* ===================== จบการแข่ง ===================== */
+function finish(){
+  G.live=false;G.busy=true;cancelAnimationFrame(G.raf);musicPause();
+  try{speechSynthesis.cancel()}catch(e){}
+  const used=performance.now()-G.startedAt,win=G.result==="win";
+  const key="cnr_best_"+G.aiMs;
+  let bestS=+(localStorage.getItem(key)||0);
+  /* สถิติเก็บเฉพาะการแข่งเต็มรูปแบบที่ชนะ — รอบซ้อมข้อที่ผิดสั้นกว่า ไม่นับ */
+  if(win&&G.full&&(!bestS||used/1000<bestS)){bestS=Math.round(used/1000);localStorage.setItem(key,bestS)}
+  $("medal").textContent=G.result==="quit"?"🏳️":win?"🥇":"🥈";
+  $("endTitle").textContent=G.result==="quit"?"ออกจากการแข่ง":win?"ชนะ Claude แล้ว!":"Claude ถึงเส้นชัยก่อน";
+  $("endScore").textContent=G.result==="quit"?"ยังไม่จบการแข่ง":win?"🥇 ที่ ๑":"🥈 ที่ ๒";
+  $("rOk").textContent=th(G.ok)+" ข้อ";
+  $("rNo").textContent=th(G.no)+" ข้อ";
+  $("rTime").textContent=secs(used);
+  $("rTurbo").textContent=th(G.turbo)+" ครั้ง";
+  $("rBest").textContent=bestS?secs(bestS*1000):"—";
+  $("wrongPanel").hidden=!G.log.length;
+  $("retryBtn").hidden=!G.log.length;
+  if(G.log.length){
+    $("wrongCnt").textContent="("+th(G.log.length)+" ข้อ)";
+    $("wrongList").innerHTML=G.log.map(l=>'<div><span class="q">'+esc(l.q)+"</span>"
+      +'<span class="py">'+esc(l.py)+" · "+esc(l.th)+"</span>"
+      +'<span class="a">✅ '+esc(l.a)+"</span>"
+      +'<span class="gave">❌ ตอบ '+esc(l.gave)+"</span></div>").join("");
+  }
+  $("game").hidden=true;$("end").hidden=false;$("end").scrollTop=0;
+  if(win){sfx("win");burst(22)}else sfx(G.result==="quit"?"beep":"lose");
+}
+
+/* ===================== เริ่มการแข่ง ===================== */
+function startRace(pool){
+  const full=!pool;
+  G.source=pool&&pool.length?pool.slice():QS.slice();
+  G.pool=shuffle(G.source.slice());
+  /* ซ้อมข้อที่ผิด: เส้นชัยอยู่ที่จำนวนข้อที่ผิดจริง ไม่ใช่ ๑๒ และคำถามวนอยู่แต่ในชุดนั้น */
+  G.need=full?NEED:Math.min(NEED,G.source.length);
+  G.step=100/G.need;G.full=full;
+  G.live=true;G.busy=true;G.me=0;G.ai=0;G.ok=0;G.no=0;G.streak=0;G.turbo=0;G.log=[];
+  G.aiMs=aiMsPick;G.lead="";G.pSpeed=70;G.scrollMe=0;G.scrollAi=0;G.result="win";
+  G.q=null;
+  $("needLbl").textContent=th(G.need);
+  $("okLbl").textContent="๐";
+  $("posLbl").textContent="เตรียมตัว…";
+  place($("carMe"),0);place($("carAi"),0);
+  $("qHanzi").textContent="3";$("qPinyin").textContent="";
+  $("verdict").textContent="";$("verdict").className="verdict";
+  $("choices").replaceChildren();
+  $("start").hidden=true;$("end").hidden=true;$("game").hidden=false;
+  if(musicOn)musicPlay();
+  /* นับถอยหลังก่อนปล่อยตัว — นาฬิกาของ Claude ยังไม่เดินระหว่างนี้ */
+  let n=3;sfx("beep");
+  const tick=setInterval(()=>{
+    if(!G.live){clearInterval(tick);return}
+    n--;
+    if(n>0){$("qHanzi").textContent=String(n);sfx("beep")}
+    else{
+      clearInterval(tick);
+      $("qHanzi").textContent="出发!";sfx("go");
+      G.startedAt=performance.now();G.last=G.startedAt;
+      G.raf=requestAnimationFrame(loop);
+      setTimeout(()=>{if(G.live)nextQ()},450);
+    }
+  },700);
+}
+function toStart(){
+  G.live=false;G.busy=true;cancelAnimationFrame(G.raf);musicPause();
+  try{speechSynthesis.cancel()}catch(e){}
+  $("game").hidden=true;$("end").hidden=true;$("start").hidden=false;$("start").scrollTop=0;
+}
+
+/* ===================== คอนเฟตตี ===================== */
+function burst(n){
+  const cs=["#ffd34e","#ff8a3d","#20c46a","#9b7bff","#4f8cff","#ff5f3d"];
+  const cx=innerWidth/2,cy=innerHeight*.3;
+  for(let i=0;i<n;i++){
+    const d=document.createElement("div");d.className="conf";
+    d.style.background=cs[i%cs.length];d.style.left=cx+"px";d.style.top=cy+"px";
+    document.body.appendChild(d);
+    const a=Math.random()*Math.PI*2,v=100+Math.random()*200;
+    d.animate([{transform:"translate(0,0) rotate(0)",opacity:1},
+      {transform:"translate("+Math.cos(a)*v+"px,"+(Math.sin(a)*v+240)+"px) rotate("+(Math.random()*720-360)+"deg)",opacity:0}],
+      {duration:1100+Math.random()*700,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>d.remove();
+  }
+}
+
+/* ===================== ปุ่ม ===================== */
+$("levels").addEventListener("click",e=>{
+  const b=e.target.closest(".lv");if(!b)return;
+  [...$("levels").children].forEach(x=>x.classList.toggle("on",x===b));
+  aiMsPick=+b.dataset.ms;
+});
+$("playBtn").onclick=()=>{ac();speak(" ");startRace()};
+$("sayBtn").onclick=()=>{if(G.q)speakZh(G.q.q)};
+/* ออกกลางคัน = ยอมแพ้ แต่ยังได้เห็นข้อที่ตอบผิด */
+$("homeBtn").onclick=()=>{if(G.ok||G.no){G.result="quit";finish()}else toStart()};
+$("againBtn").onclick=()=>{ac();startRace()};
+$("retryBtn").onclick=()=>{
+  const miss=G.log.map(l=>QS.find(q=>q.q===l.q)).filter(Boolean);
+  ac();startRace(miss.length?miss:null);
+};
+$("menuBtn").onclick=toStart;
+$("soundBtn").onclick=()=>{soundOn=!soundOn;localStorage.setItem("cnr_sound",soundOn?"1":"0");
+  $("soundBtn").textContent=soundOn?"🔈":"🔇";$("soundBtn").classList.toggle("off",!soundOn);
+  if(!soundOn){try{speechSynthesis.cancel()}catch(e){}}else sfx("beep")};
+$("musicBtn").onclick=()=>{musicOn=!musicOn;localStorage.setItem("cnr_music",musicOn?"1":"0");
+  $("musicBtn").classList.toggle("off",!musicOn);musicOn?musicPlay():musicPause()};
+$("soundBtn").textContent=soundOn?"🔈":"🔇";
+$("soundBtn").classList.toggle("off",!soundOn);
+$("musicBtn").classList.toggle("off",!musicOn);
+</script>
+</body>
+</html>
