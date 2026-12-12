@@ -152,17 +152,24 @@ h1{margin:0;font-size:clamp(25px,6.6vw,38px);font-weight:900;color:#fff;text-sha
     <div class="rule"><span class="ic">🏎️</span><span>ตอบถูก รถของหนูพุ่งไปข้างหน้า ตอบผิดรถหมุนติ้ว เสียเวลา
       <small>ตอบถูกติดกัน ๓ ข้อ ได้เทอร์โบ 🚀 พุ่งไกลเป็นพิเศษ</small></span></div>
     <div class="rule"><span class="ic">🤖</span><span>Claude วิ่งไปเรื่อยๆ ไม่หยุด ต้องตอบให้ทันก่อนถึงเส้นชัย
-      <small>ตอบถูก ๑๒ ข้อ = ถึงเส้นชัยพอดี</small></span></div>
+      <small>ตอบถูกครบตามจำนวนข้อที่เลือก = ถึงเส้นชัยพอดี (ได้เทอร์โบจะถึงก่อน)</small></span></div>
   </div>
 
-  <p class="sub" style="margin-top:2px">เลือกความเร็วของ Claude</p>
+  <p class="sub" style="margin-top:2px">ระยะทาง — แข่งกี่ข้อ</p>
+  <div class="levels" id="lens">
+    <button class="lv" data-need="10">๑๐ ข้อ<small>สั้น</small></button>
+    <button class="lv on" data-need="20">๒๐ ข้อ<small>กลาง</small></button>
+    <button class="lv" data-need="30">๓๐ ข้อ<small>ยาว</small></button>
+  </div>
+
+  <p class="sub" style="margin-top:2px">ความเร็วของ Claude</p>
   <div class="levels" id="levels">
-    <button class="lv" data-ms="170000">🐢 ช้า<small>๒ นาที ๕๐ วิ</small></button>
-    <button class="lv on" data-ms="120000">🚗 ปกติ<small>๒ นาที</small></button>
-    <button class="lv" data-ms="85000">🚀 เร็ว<small>๑ นาที ๒๕ วิ</small></button>
+    <button class="lv" data-sec="14">🐢 ช้า<small>๑๔ วิ/ข้อ</small></button>
+    <button class="lv on" data-sec="10">🚗 ปกติ<small>๑๐ วิ/ข้อ</small></button>
+    <button class="lv" data-sec="7">🚀 เร็ว<small>๗ วิ/ข้อ</small></button>
   </div>
 
-  <button class="bigbtn" id="playBtn">▶ เข้าเส้นสตาร์ท<small>๑๒ ข้อ · สุ่มคำถามใหม่ทุกครั้ง</small></button>
+  <button class="bigbtn" id="playBtn">▶ เข้าเส้นสตาร์ท<small id="playInfo"></small></button>
   <a class="backlink" href="../">← All games</a>
 </section>
 
@@ -266,11 +273,12 @@ const BANK=[
 const QS=BANK.map(b=>({q:b[0],py:b[1],th:b[2],a:b[3],w:[b[4],b[5]]}));
 
 /* ===================== ค่าของเกม ===================== */
-const NEED=12;                 /* ตอบถูกกี่ข้อถึงเส้นชัย */
-const STEP=100/NEED;
 const TURBO_EVERY=3;           /* ตอบถูกติดกันกี่ข้อถึงได้เทอร์โบ */
-const TURBO_BONUS=STEP*.5;
+const TURBO_SHARE=.5;          /* เทอร์โบ = ครึ่งก้าวพิเศษ คิดจากก้าวของรอบนั้น */
 const STALL=1400;              /* ตอบผิดแล้วรถหมุน เสียเวลาเท่านี้ */
+/* Claude เดินด้วยเวลา "ต่อข้อ" ไม่ใช่เวลารวมคงที่ — ไม่อย่างนั้นแข่ง ๓๐ ข้อ
+   ในเวลาเท่ากับ ๑๐ ข้อ ก็ไม่มีทางชนะได้เลย */
+const mmss=ms=>{const t=Math.round(ms/1000);return th(Math.floor(t/60))+":"+th(String(t%60).padStart(2,"0"))};
 
 /* ===================== ตัวช่วย ===================== */
 const $=id=>document.getElementById(id);
@@ -397,10 +405,10 @@ function musicPlay(){if(!ac())return;if(musNext<AC.currentTime)musNext=AC.curren
 function musicPause(){if(AC&&musG)musG.gain.setTargetAtTime(0,AC.currentTime,.1)}
 
 /* ===================== สถานะการแข่ง ===================== */
-const G={live:false,busy:false,me:0,ai:0,aiMs:120000,need:NEED,step:STEP,
+const G={live:false,busy:false,me:0,ai:0,aiMs:120000,need:20,step:5,
          pool:[],source:[],q:null,ok:0,no:0,streak:0,turbo:0,log:[],startedAt:0,
          raf:0,last:0,scrollMe:0,scrollAi:0,pSpeed:70,result:"win",full:true};
-let aiMsPick=120000;
+let needPick=20,secPick=10;
 
 /* รถวิ่งจาก 16% ถึง 90% — เริ่มพ้นป้ายชื่อ และจบที่แถบธงตาหมากรุก ไม่ใช่ขอบจอ */
 const place=(el,pos)=>{el.style.left=(16+Math.max(0,Math.min(100,pos))*.74)+"%"};
@@ -451,7 +459,7 @@ function answer(btn,txt){
   if(right){
     G.ok++;G.streak++;
     let gain=G.step,turbo=false;
-    if(G.streak%TURBO_EVERY===0){gain+=TURBO_BONUS;turbo=true;G.turbo++}
+    if(G.streak%TURBO_EVERY===0){gain+=G.step*TURBO_SHARE;turbo=true;G.turbo++}
     G.me+=gain;
     place($("carMe"),G.me);
     G.pSpeed=turbo?620:380;                       /* ถนนไหลเร็วขึ้น = รู้สึกว่าเร่ง */
@@ -480,7 +488,7 @@ function finish(){
   G.live=false;G.busy=true;cancelAnimationFrame(G.raf);musicPause();
   try{speechSynthesis.cancel()}catch(e){}
   const used=performance.now()-G.startedAt,win=G.result==="win";
-  const key="cnr_best_"+G.aiMs;
+  const key="cnr_best_"+G.need+"_"+secPick;
   let bestS=+(localStorage.getItem(key)||0);
   /* สถิติเก็บเฉพาะการแข่งเต็มรูปแบบที่ชนะ — รอบซ้อมข้อที่ผิดสั้นกว่า ไม่นับ */
   if(win&&G.full&&(!bestS||used/1000<bestS)){bestS=Math.round(used/1000);localStorage.setItem(key,bestS)}
@@ -511,10 +519,10 @@ function startRace(pool){
   G.source=pool&&pool.length?pool.slice():QS.slice();
   G.pool=shuffle(G.source.slice());
   /* ซ้อมข้อที่ผิด: เส้นชัยอยู่ที่จำนวนข้อที่ผิดจริง ไม่ใช่ ๑๒ และคำถามวนอยู่แต่ในชุดนั้น */
-  G.need=full?NEED:Math.min(NEED,G.source.length);
+  G.need=full?needPick:Math.min(needPick,G.source.length);
   G.step=100/G.need;G.full=full;
   G.live=true;G.busy=true;G.me=0;G.ai=0;G.ok=0;G.no=0;G.streak=0;G.turbo=0;G.log=[];
-  G.aiMs=aiMsPick;G.lead="";G.pSpeed=70;G.scrollMe=0;G.scrollAi=0;G.result="win";
+  G.aiMs=G.need*secPick*1000;G.lead="";G.pSpeed=70;G.scrollMe=0;G.scrollAi=0;G.result="win";
   G.q=null;
   $("needLbl").textContent=th(G.need);
   $("okLbl").textContent="๐";
@@ -562,11 +570,20 @@ function burst(n){
 }
 
 /* ===================== ปุ่ม ===================== */
+function startInfo(){
+  $("playInfo").textContent=th(needPick)+" ข้อ · Claude ถึงเส้นชัยใน "+mmss(needPick*secPick*1000);
+}
+$("lens").addEventListener("click",e=>{
+  const b=e.target.closest(".lv");if(!b)return;
+  [...$("lens").children].forEach(x=>x.classList.toggle("on",x===b));
+  needPick=+b.dataset.need;startInfo();
+});
 $("levels").addEventListener("click",e=>{
   const b=e.target.closest(".lv");if(!b)return;
   [...$("levels").children].forEach(x=>x.classList.toggle("on",x===b));
-  aiMsPick=+b.dataset.ms;
+  secPick=+b.dataset.sec;startInfo();
 });
+startInfo();
 $("playBtn").onclick=()=>{ac();speak(" ");startRace()};
 $("sayBtn").onclick=()=>{if(G.q)speakZh(G.q.q)};
 /* ออกกลางคัน = ยอมแพ้ แต่ยังได้เห็นข้อที่ตอบผิด */

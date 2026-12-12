@@ -291,11 +291,17 @@ forward while Claude's rolls on by itself. First to the chequered strip wins.
   have no single right answer and are kept out. Where the reply states a fact the child
   cannot know — a name, a date — the item still grades, because the other two choices are
   not valid replies to that question whatever the fact is.
+- The start screen picks the race length (10 / 20 / 30 ข้อ, default 20) and the pace, and the
+  pace is **per question** (`data-sec` 14 / 10 / 7), not a total: a fixed total would make 10
+  questions a stroll and 30 unwinnable. `G.aiMs = G.need × secPick × 1000`, so the two rows
+  are independent and `#playInfo` prints what they add up to.
 - The race is distance, not questions: `G.me` and `G.ai` are 0..100. A right answer adds
-  `G.step` (100/`G.need`), and every third in a row adds `TURBO_BONUS` on top, so a clean run
-  finishes in 11 rather than 12. Claude is pure clock — `G.ai = elapsed / G.aiMs * 100` — and
-  the three buttons on the start screen only set `aiMs`. A wrong answer costs no distance; it
-  costs `STALL` ms of spinning, which is distance to Claude because his clock never stops.
+  `G.step` (100/`G.need`), and every `TURBO_EVERY`-th in a row adds `G.step * TURBO_SHARE` on
+  top, so a clean run finishes about a sixth early whatever the length. That bonus has to be
+  derived from `G.step` — a constant one is half a step at 12 questions but a step and a half
+  at 30, which would let turbos alone win the race. Claude is pure clock —
+  `G.ai = elapsed / G.aiMs * 100`. A wrong answer costs no distance; it costs `STALL` ms of
+  spinning, which is distance to Claude because his clock never stops.
 - `place()` maps 0..100 onto 16%..90% of the lane. Not 0..100%: the left end is where the
   name labels sit and the right end is the chequered finish strip, so a car at "100" has to
   land on the strip rather than the edge of the screen.
@@ -306,14 +312,16 @@ forward while Claude's rolls on by itself. First to the chequered strip wins.
   the very first frame, and a game that says ตามหลัง 😣 before the child has read anything is
   simply unkind.
 - `🔁 ซ้อมเฉพาะข้อที่ผิด` sets `G.source` to the missed questions and `G.need` to how many
-  there are. `nextQ()` refills the pool **from `G.source`**, not from `BANK` — refilling from
+  there are (`Math.min(needPick, G.source.length)`, so a 20-question choice cannot stretch a
+  3-question practice round). `nextQ()` refills the pool **from `G.source`**, not from `BANK` — refilling from
   the bank turns a one-question practice round into a full race against a one-question
   finish line. The record is only written for a won full race (`G.full`), so a practice round
   cannot set one.
 - Speech mirrors the other Chinese games: `speakZh()` picks a `zh*` voice and reads the
   question on arrival, the 🔊 repeats it, and a miss reads the correct sentence back. Phones
   without a Chinese voice just stay quiet.
-- Persisted keys: `cnr_best_<aiMs>` (best winning time per rival speed), `cnr_sound`,
+- Persisted keys: `cnr_best_<need>_<sec>` (best winning time per length and pace — a 10-ข้อ
+  win is not comparable with a 30-ข้อ one, so they do not share a record), `cnr_sound`,
   `cnr_music`.
 
 ## Adding a game
