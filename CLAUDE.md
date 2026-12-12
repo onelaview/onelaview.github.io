@@ -274,6 +274,34 @@ spanning the two tick columns, numbered rows — and it should keep looking like
   `MUSVOL`; raise a single voice's gain rather than that if something needs to come forward.
 - Persisted keys: `mow_best`, `mow_who`, `mow_sound`, `mow_music`.
 
+## Architecture of วิ่งหาคำตอบ (Minus Dash)
+
+`bcc185-global/minus-dash/index.html` — a subtraction question sits at the top, numbered
+bubbles are scattered over a grass field, and the child runs a little sprout into the bubble
+with the right answer while dodging purple spiky balls. 10 questions, 3 hearts, no clock.
+Three levels: within 10, within 20, and borrowing (1-teen minus a digit bigger than its units).
+
+- Like Jungle Vowel it is a **canvas** game: `#cv` is full screen, the HUD sits above it with
+  `pointer-events:none` apart from its buttons, and everything lives inside the field rect `F`,
+  which `layout()` puts under the HUD. `R` (bubble, player, spiky-ball radii) and `SPEED` all
+  scale from `F`, so the game plays the same on a phone and a laptop. A resize mid-game maps
+  every entity from the old `F` to the new one rather than restarting.
+- `makeQuestion()` picks operands first and derives the result, `b >= 1`, so answers stay
+  inside `0..max`. `buildChoices()` takes a **random** four of ±1..±3 (plus, half the time,
+  `a + b`, the "added instead" slip) — taking ±1 and ±2 every time would leave the answer
+  as the middle value of five, which a child spots quickly.
+- `placeBubbles()` places the answer first and keeps it at least a quarter of the field's
+  diagonal from the runner, so the answer is never one step away.
+- Steering: arrows/WASD, or a finger — tap sets a spot to run to, holding and dragging
+  follows the finger. Keys win over a finger.
+- The answer bubble counts on any touch; a wrong one only on a real bump (a smaller hit
+  circle), so grazing one on the way past is free. A bump bounces the runner back, stamps the
+  bubble ✗, and costs that question its first-try score (10 + streak bonus, else 5). After
+  two wrong bumps, or 25 s on one question, the answer bubble glows.
+- A spiky ball costs a heart, knocks the runner away and blinks it for 1.8 s. After a correct
+  answer the runner is also safe for the pause before the next question.
+- Persisted keys: `md_best_<level id>`, `md_sound`, `md_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.
