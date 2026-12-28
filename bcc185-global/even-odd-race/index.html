@@ -140,11 +140,11 @@ function hud(){
   $("hearts").textContent = "❤️".repeat(G.hearts) + "🤍".repeat(3-G.hearts);
 }
 
-function steer(d){ if (G && !G.over) G.lane = Math.max(0, Math.min(3, G.lane + d)); }
+function steer(d){ if (G && !G.over && !G.result) G.lane = Math.max(0, Math.min(3, G.lane + d)); }
 
 function judge(){
   const ok = G.q.nums[G.lane] === G.q.right;
-  G.result = {ok, lane: G.lane};
+  G.result = {ok, lane: G.lane, t: 0};
   G.wait = ok ? 1100 : 2400;
   const n = G.q.right;
   if (ok){
@@ -176,12 +176,16 @@ function draw(){
   for (let l=1;l<4;l++) for (let y=(G.scroll%60)-60;y<H;y+=60) ctx.fillRect(l*lw-2,y,4,32);
 
   // signs
-  const y = 6 + G.y * (carY - signH - 6);
+  // on a right answer the car breaks through: the row keeps moving down past it
+  const through = G.result && G.result.ok ? G.result.t * .4 : 0;
+  const y = 6 + G.y * (carY - signH - 6) + through;
   G.q.nums.forEach((n,i) => {
     const r = G.result;
     let fill = "#fffdf5";
     if (r && n === G.q.right) fill = "#7ee2a8";
     else if (r && !r.ok && i === r.lane) fill = "#ff8fa3";
+    // the sign that was driven through fades as it goes
+    ctx.globalAlpha = r && r.ok && i === r.lane ? Math.max(.25, 1 - r.t/700) : 1;
     ctx.fillStyle = fill; rr(i*lw+5, y, lw-10, signH, 14); ctx.fill();
     ctx.fillStyle = "#2b2350"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const cx = i*lw + lw/2;
@@ -193,9 +197,25 @@ function draw(){
     });
   });
 
-  // car
+  ctx.globalAlpha = 1;
   const x = G.x*lw + lw/2, cw = lw*.62;
-  ctx.save(); ctx.translate(x, carY);
+  // stars fly out of a sign that was driven through
+  if (G.result && G.result.ok && G.result.t < 600){
+    ctx.font = "22px system-ui"; ctx.textAlign = "center";
+    for (let k=0;k<8;k++){
+      const a = k*Math.PI/4, d = 20 + G.result.t*.2;
+      ctx.fillText("⭐", x + Math.cos(a)*d, carY + Math.sin(a)*d);
+    }
+  }
+
+  // car: a wrong sign lets it dig in, then throws it back
+  let push = 0;
+  if (G.result && !G.result.ok){
+    const t = G.result.t;
+    push = t < 160 ? -t/160 : -Math.cos((t-160)/100) * Math.exp(-(t-160)/250);
+    push = Math.min(10, push * signH * .7);
+  }
+  ctx.save(); ctx.translate(x, carY + push);
   if (G.result && !G.result.ok){ ctx.translate(0,carH/2); ctx.rotate(Math.sin(G.wait/90)*.25); ctx.translate(0,-carH/2); }
   ctx.fillStyle = "#181425";
   for (const sx of [-cw/2-5, cw/2-6]) for (const sy of [carH*.14, carH*.66]) { rr(sx,sy,11,carH*.22,4); ctx.fill(); }
@@ -209,7 +229,8 @@ function draw(){
 function loop(t){
   const dt = Math.min(50, t - last); last = t;
   if (G.result){
-    G.wait -= dt;
+    G.wait -= dt; G.result.t += dt;
+    if (G.result.ok) G.scroll += dt * .5;
     if (G.wait <= 0) nextQ();
   } else {
     G.y = Math.min(1, G.y + dt / TRAVEL[G.max]);
