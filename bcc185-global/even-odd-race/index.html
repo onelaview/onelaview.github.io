@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Even &amp; Odd Racer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Baloo 2","Comic Sans MS",system-ui,sans-serif;color:#2b2350;
+  background:linear-gradient(170deg,#6a4cff,#00c9c9);-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.overlay{justify-content:safe center;gap:12px;overflow-y:auto;text-align:center}
+h1{margin:0;color:#fff;font-size:clamp(28px,8vw,42px);text-shadow:0 4px 0 #3b2a8666}
+p{margin:0;color:#fff;font-weight:700;font-size:clamp(14px,4vw,18px)}
+.big{font-size:clamp(50px,14vw,80px);line-height:1}
+.btn{width:min(90vw,340px);background:#fff;border-radius:20px;padding:12px;font-size:clamp(18px,5vw,22px);
+  font-weight:800;box-shadow:0 6px 0 #0002;flex:none}
+.btn small{display:block;font-size:14px;color:#78909c}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #0002}
+a{color:#fff;font-weight:800;text-decoration:none;padding:8px}
+.bar{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-weight:800;font-size:18px;flex:none}
+.icon{width:42px;height:42px;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 4px 0 #0002}
+.q{width:min(100%,460px);background:#fff;border-radius:18px;padding:8px;margin:8px 0;text-align:center;font-weight:800;font-size:clamp(20px,6vw,28px);flex:none}
+.q b{color:#e8590c}
+.q small{display:block;font-size:14px;color:#78909c}
+.road{flex:1;min-height:0;width:min(100%,460px);border-radius:18px;overflow:hidden;background:#3b3550;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.pad{width:min(100%,460px);display:flex;gap:12px;margin-top:10px;flex:none}
+.pad button{flex:1;height:clamp(64px,11vh,90px);border-radius:22px;background:#ffd34e;font-size:34px;box-shadow:0 7px 0 #b88a00;touch-action:none}
+.pad button:active{transform:translateY(5px);box-shadow:0 2px 0 #b88a00}
+#missed{color:#fff;font-weight:700;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="screen overlay" id="start">
+  <div class="big">🏎️</div>
+  <h1>Even &amp; Odd Racer</h1>
+  <p>ขับรถเข้าเลนเลขคู่ (even) หรือเลขคี่ (odd)</p>
+  <p>even = 0, 2, 4, 6, 8 &nbsp;·&nbsp; odd = 1, 3, 5, 7, 9</p>
+  <button class="btn" data-max="10">🐢 Easy<small>1 – 10</small></button>
+  <button class="btn" data-max="20">🐇 Medium<small>1 – 20</small></button>
+  <button class="btn" data-max="100">🚀 Hard<small>1 – 100</small></button>
+  <a href="../">← All games</a>
+</div>
+
+<div class="screen" id="game" hidden>
+  <div class="bar">
+    <button class="icon" id="back" aria-label="Back">←</button>
+    <span id="num"></span><span id="score"></span><span id="hearts"></span>
+    <button class="icon" id="say" aria-label="Listen again">🔊</button>
+  </div>
+  <div class="q" id="q" aria-live="polite"></div>
+  <div class="road" id="road"><canvas id="cv"></canvas></div>
+  <div class="pad">
+    <button id="left" aria-label="Turn left">⬅️</button>
+    <button id="right" aria-label="Turn right">➡️</button>
+  </div>
+</div>
+
+<div class="screen overlay" id="end" hidden>
+  <div class="big" id="medal"></div>
+  <h1 id="endTitle"></h1>
+  <p id="endText"></p>
+  <div id="missed"></div>
+  <button class="btn" id="again">🔁 Play again</button>
+  <button class="btn" id="menu">🏠 Menu</button>
+  <a href="../">← All games</a>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ROUNDS = 10;
+const ONES = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+const TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+const word = n => n === 100 ? "one hundred" : n < 20 ? ONES[n] : TENS[n/10|0] + (n%10 ? "-" + ONES[n%10] : "");
+// ms for a row of numbers to travel from the top of the road to the car
+const TRAVEL = {10: 6000, 20: 5500, 100: 5000};
+
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, G = null, raf = 0, last = 0;
+
+function resize(){
+  const r = $("road").getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  cv.width = W * d; cv.height = H * d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener("resize", () => { if (!$("game").hidden) resize(); });
+
+function speak(text){
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = .85;
+  speechSynthesis.speak(u);
+}
+let actx;
+function beep(freqs){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = actx || new AC();
+  actx.resume();
+  freqs.forEach((f,i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i*.09;
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t+.18);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.2);
+  });
+}
+
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+// One number of the wanted parity and three of the other, so exactly one lane is right.
+function makeQuestion(){
+  const parity = Math.random() < .5 ? 0 : 1;
+  const all = Array.from({length:G.max}, (_,i) => i+1);
+  const right = shuffle(all.filter(n => n%2 === parity && n !== G.prev))[0];
+  const wrong = shuffle(all.filter(n => n%2 !== parity)).slice(0,3);
+  G.prev = right;
+  return {parity, right, nums: shuffle([right, ...wrong])};
+}
+
+const kind = p => p ? "odd" : "even";
+const prompt = () => `Find the ${kind(G.q.parity)} number!`;
+
+function nextQ(){
+  if (G.n === ROUNDS || G.hearts === 0) return finish();
+  G.n++; G.q = makeQuestion(); G.y = 0; G.result = null; G.wait = 0;
+  $("q").innerHTML = `Find the <b>${kind(G.q.parity).toUpperCase()}</b> number!<small>หาเลข${G.q.parity ? "คี่" : "คู่"}</small>`;
+  hud(); speak(prompt());
+}
+function hud(){
+  $("num").textContent = `${G.n}/${ROUNDS}`;
+  $("score").textContent = `⭐ ${G.score}`;
+  $("hearts").textContent = "❤️".repeat(G.hearts) + "🤍".repeat(3-G.hearts);
+}
+
+function steer(d){ if (G && !G.over) G.lane = Math.max(0, Math.min(3, G.lane + d)); }
+
+function judge(){
+  const ok = G.q.nums[G.lane] === G.q.right;
+  G.result = {ok, lane: G.lane};
+  G.wait = ok ? 1100 : 2400;
+  const n = G.q.right;
+  if (ok){
+    G.score++; beep([523,659,784]);
+    speak(`Yes! ${word(n)} is ${kind(G.q.parity)}.`);
+  } else {
+    G.hearts--; G.missed.push(n); beep([220,165]);
+    speak(`Oh no. ${word(n)} is the ${kind(G.q.parity)} number.`);
+  }
+  hud();
+}
+
+function rr(x,y,w,h,r){ // rounded rect without ctx.roundRect, for older phones
+  ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function fit(text, size, max){
+  do { ctx.font = `800 ${size}px "Baloo 2","Comic Sans MS",system-ui,sans-serif`; size--; }
+  while (ctx.measureText(text).width > max && size > 8);
+}
+
+function draw(){
+  const lw = W/4, carH = Math.min(lw*1.25, H*.24), carY = H - carH - 10;
+  const signH = Math.min(lw*.95, H*.22);
+  ctx.fillStyle = "#3b3550"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#ffffff88";
+  for (let l=1;l<4;l++) for (let y=(G.scroll%60)-60;y<H;y+=60) ctx.fillRect(l*lw-2,y,4,32);
+
+  // signs
+  const y = 6 + G.y * (carY - signH - 6);
+  G.q.nums.forEach((n,i) => {
+    const r = G.result;
+    let fill = "#fffdf5";
+    if (r && n === G.q.right) fill = "#7ee2a8";
+    else if (r && !r.ok && i === r.lane) fill = "#ff8fa3";
+    ctx.fillStyle = fill; rr(i*lw+5, y, lw-10, signH, 14); ctx.fill();
+    ctx.fillStyle = "#2b2350"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const cx = i*lw + lw/2;
+    fit(String(n), Math.round(signH*.5), lw-18); ctx.fillText(n, cx, y+signH*.34);
+    const parts = word(n).split(/[- ]/);
+    parts.forEach((p,k) => {
+      fit(p, Math.round(signH*.19), lw-18);
+      ctx.fillText(p, cx, y + signH*(parts.length > 1 ? .68 + k*.19 : .76));
+    });
+  });
+
+  // car
+  const x = G.x*lw + lw/2, cw = lw*.62;
+  ctx.save(); ctx.translate(x, carY);
+  if (G.result && !G.result.ok){ ctx.translate(0,carH/2); ctx.rotate(Math.sin(G.wait/90)*.25); ctx.translate(0,-carH/2); }
+  ctx.fillStyle = "#181425";
+  for (const sx of [-cw/2-5, cw/2-6]) for (const sy of [carH*.14, carH*.66]) { rr(sx,sy,11,carH*.22,4); ctx.fill(); }
+  ctx.fillStyle = "#ff4d4d"; rr(-cw/2,0,cw,carH,cw*.3); ctx.fill();
+  ctx.fillStyle = "#bdeaff"; rr(-cw*.34,carH*.24,cw*.68,carH*.2,6); ctx.fill();
+  ctx.fillStyle = "#bdeaff"; rr(-cw*.34,carH*.68,cw*.68,carH*.13,5); ctx.fill();
+  ctx.fillStyle = "#ffd34e"; ctx.fillRect(-cw*.06,carH*.47,cw*.12,carH*.18);
+  ctx.restore();
+}
+
+function loop(t){
+  const dt = Math.min(50, t - last); last = t;
+  if (G.result){
+    G.wait -= dt;
+    if (G.wait <= 0) nextQ();
+  } else {
+    G.y = Math.min(1, G.y + dt / TRAVEL[G.max]);
+    G.scroll += dt * .25;
+    if (G.y === 1) judge();
+  }
+  if (G.over) return;
+  G.x += (G.lane - G.x) * Math.min(1, dt/70);
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function show(id){ for (const s of ["start","game","end"]) $(s).hidden = s !== id; }
+function stop(){ cancelAnimationFrame(raf); if (G) G.over = true; }
+
+function play(max){
+  stop();
+  G = {max, n:0, score:0, hearts:3, lane:1, x:1, scroll:0, missed:[], over:false};
+  show("game"); resize(); nextQ();
+  last = performance.now(); raf = requestAnimationFrame(loop);
+}
+function finish(){
+  stop();
+  const {score, hearts, max} = G;
+  let best = 0;
+  try { best = +localStorage.getItem("eor_best_"+max) || 0; if (score > best) localStorage.setItem("eor_best_"+max, score); } catch(e){}
+  $("medal").textContent = hearts === 0 ? "🔧" : score === ROUNDS ? "🏆" : "🏁";
+  $("endTitle").textContent = hearts === 0 ? "Try again!" : score === ROUNDS ? "Perfect!" : "Great driving!";
+  $("endText").textContent = `⭐ ${score} / ${ROUNDS} · Best ${Math.max(best,score)}`;
+  $("missed").innerHTML = G.missed.map(n => `${n} <i>${word(n)}</i> is ${kind(n%2)}`).join("<br>");
+  show("end");
+}
+
+document.querySelectorAll("[data-max]").forEach(b => b.onclick = () => play(+b.dataset.max));
+for (const [id,d] of [["left",-1],["right",1]]){
+  $(id).addEventListener("pointerdown", e => { e.preventDefault(); steer(d); });
+  $(id).addEventListener("click", e => { if (e.detail === 0) steer(d); }); // keyboard activation
+}
+$("road").addEventListener("pointerdown", e => steer(e.clientX < $("road").getBoundingClientRect().left + W/2 ? -1 : 1));
+addEventListener("keydown", e => { if (e.key === "ArrowLeft") steer(-1); if (e.key === "ArrowRight") steer(1); });
+$("say").onclick = () => speak(prompt());
+$("back").onclick = () => { stop(); show("start"); };
+$("menu").onclick = () => show("start");
+$("again").onclick = () => play(G.max);
+</script>
+</body>
+</html>
