@@ -92,11 +92,14 @@ function resize(){
 }
 addEventListener("resize", () => { if (!$("game").hidden) resize(); });
 
-function speak(text){
-  if (!("speechSynthesis" in window)) return;
+let utterance; // kept referenced, or some browsers drop its onend
+function speak(text, done){
+  if (!("speechSynthesis" in window)) return done && done();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US"; u.rate = .85;
+  if (done) u.onend = u.onerror = done;
+  utterance = u;
   speechSynthesis.speak(u);
 }
 let actx;
@@ -151,7 +154,9 @@ function judge(){
   if (ok){
     if (!q.hit.length) G.score++; // only a first-try answer scores
     beep([523,659,784]);
-    speak(`Yes! ${word(n)} is ${kind(q.parity)}.`);
+    // the next question waits for this sentence, so the two never overlap
+    const r = G.result; r.talking = true;
+    speak(`Yes! ${word(n)} is ${kind(q.parity)}.`, () => r.talking = false);
   } else {
     G.hearts--; beep([220,165]);
     if (!q.hit.length) G.missed.push(q.right);
@@ -241,7 +246,9 @@ function loop(t){
   if (G.result){
     G.wait -= dt; G.result.t += dt;
     if (G.result.ok) G.scroll += dt * .5;
-    if (G.wait <= 0) G.result.ok ? nextQ() : retry();
+    // hold while the voice is still going; the 6s cap covers a phone that never reports the end
+    if (G.result.talking && G.result.t < 6000) G.wait = Math.max(G.wait, 300); // a short breath once it ends
+    else if (G.wait <= 0) G.result.ok ? nextQ() : retry();
   } else {
     G.y = Math.min(1, G.y + dt / TRAVEL[G.max]);
     G.scroll += dt * .25;
