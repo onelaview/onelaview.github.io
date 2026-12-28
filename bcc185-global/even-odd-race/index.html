@@ -130,7 +130,7 @@ const prompt = () => `Find the ${kind(G.q.parity)} number!`;
 
 function nextQ(){
   if (G.n === ROUNDS || G.hearts === 0) return finish();
-  G.n++; G.q = makeQuestion(); G.y = 0; G.result = null; G.wait = 0;
+  G.n++; G.q = makeQuestion(); G.q.hit = []; G.y = 0; G.result = null; G.wait = 0;
   $("q").innerHTML = `Find the <b>${kind(G.q.parity).toUpperCase()}</b> number!<small>หาเลข${G.q.parity ? "คี่" : "คู่"}</small>`;
   hud(); speak(prompt());
 }
@@ -143,18 +143,28 @@ function hud(){
 function steer(d){ if (G && !G.over && !G.result) G.lane = Math.max(0, Math.min(3, G.lane + d)); }
 
 function judge(){
-  const ok = G.q.nums[G.lane] === G.q.right;
-  G.result = {ok, lane: G.lane, t: 0};
-  G.wait = ok ? 1100 : 2400;
-  const n = G.q.right;
+  const lane = G.lane, q = G.q;
+  const ok = q.nums[lane] === q.right;
+  G.result = {ok, lane, t: 0};
+  G.wait = ok ? 1100 : 1400;
+  const n = q.nums[lane];
   if (ok){
-    G.score++; beep([523,659,784]);
-    speak(`Yes! ${word(n)} is ${kind(G.q.parity)}.`);
+    if (!q.hit.length) G.score++; // only a first-try answer scores
+    beep([523,659,784]);
+    speak(`Yes! ${word(n)} is ${kind(q.parity)}.`);
   } else {
-    G.hearts--; G.missed.push(n); beep([220,165]);
-    speak(`Oh no. ${word(n)} is the ${kind(G.q.parity)} number.`);
+    G.hearts--; beep([220,165]);
+    if (!q.hit.length) G.missed.push(q.right);
+    if (!q.hit.includes(lane)) q.hit.push(lane);
+    speak(`${word(n)} is ${kind(n%2)}. Try again!`);
   }
   hud();
+}
+
+// after a bounce the same numbers come down again from the top
+function retry(){
+  if (G.hearts === 0) return finish();
+  G.result = null; G.wait = 0; G.y = 0;
 }
 
 function rr(x,y,w,h,r){ // rounded rect without ctx.roundRect, for older phones
@@ -182,8 +192,8 @@ function draw(){
   G.q.nums.forEach((n,i) => {
     const r = G.result;
     let fill = "#fffdf5";
-    if (r && n === G.q.right) fill = "#7ee2a8";
-    else if (r && !r.ok && i === r.lane) fill = "#ff8fa3";
+    if (r && r.ok && i === r.lane) fill = "#7ee2a8";
+    else if (G.q.hit.includes(i)) fill = "#ff8fa3";
     // the sign that was driven through fades as it goes
     ctx.globalAlpha = r && r.ok && i === r.lane ? Math.max(.25, 1 - r.t/700) : 1;
     ctx.fillStyle = fill; rr(i*lw+5, y, lw-10, signH, 14); ctx.fill();
@@ -231,7 +241,7 @@ function loop(t){
   if (G.result){
     G.wait -= dt; G.result.t += dt;
     if (G.result.ok) G.scroll += dt * .5;
-    if (G.wait <= 0) nextQ();
+    if (G.wait <= 0) G.result.ok ? nextQ() : retry();
   } else {
     G.y = Math.min(1, G.y + dt / TRAVEL[G.max]);
     G.scroll += dt * .25;
