@@ -161,7 +161,7 @@ function judge(){
     G.hearts--; beep([220,165]);
     if (!q.hit.length) G.missed.push(q.right);
     if (!q.hit.includes(lane)) q.hit.push(lane);
-    speak(`${word(n)} is ${kind(n%2)}. Try again!`);
+    speak(`${word(n)} is ${kind(n%2)}. ${G.hearts ? "Try again!" : "Game over."}`);
   }
   hud();
 }
@@ -275,7 +275,7 @@ function finish(){
   let best = 0;
   try { best = +localStorage.getItem("eor_best_"+max) || 0; if (score > best) localStorage.setItem("eor_best_"+max, score); } catch(e){}
   $("medal").textContent = hearts === 0 ? "🔧" : score === ROUNDS ? "🏆" : "🏁";
-  $("endTitle").textContent = hearts === 0 ? "Try again!" : score === ROUNDS ? "Perfect!" : "Great driving!";
+  $("endTitle").textContent = hearts === 0 ? "Game over" : score === ROUNDS ? "Perfect!" : "Great driving!";
   $("endText").textContent = `⭐ ${score} / ${ROUNDS} · Best ${Math.max(best,score)}`;
   $("missed").innerHTML = G.missed.map(n => `${n} <i>${word(n)}</i> is ${kind(n%2)}`).join("<br>");
   show("end");
