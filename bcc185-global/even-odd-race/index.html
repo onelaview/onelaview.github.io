@@ -23,7 +23,7 @@ p{margin:0;color:#fff;font-weight:700;font-size:clamp(14px,4vw,18px)}
 .btn small{display:block;font-size:14px;color:#78909c}
 .btn:active{transform:translateY(5px);box-shadow:0 1px 0 #0002}
 a{color:#fff;font-weight:800;text-decoration:none;padding:8px}
-.bar{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-weight:800;font-size:18px;flex:none}
+.bar{width:min(100%,460px);display:flex;justify-content:space-between;align-items:center;gap:8px;color:#fff;font-weight:800;font-size:clamp(14px,4.2vw,18px);flex:none;white-space:nowrap}
 .icon{color:#2b2350;width:42px;height:42px;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 4px 0 #0002}
 .q{width:min(100%,460px);background:#fff;border-radius:18px;padding:8px;margin:8px 0;text-align:center;font-weight:800;font-size:clamp(20px,6vw,28px);flex:none}
 .q b{color:#e8590c}
@@ -137,7 +137,7 @@ function nextQ(){
 function hud(){
   $("num").textContent = `${G.n}/${ROUNDS}`;
   $("score").textContent = `⭐ ${G.score}`;
-  $("hearts").textContent = "❤️".repeat(G.hearts) + "🤍".repeat(3-G.hearts);
+  $("hearts").textContent = "❤️".repeat(G.hearts) + "🤍".repeat(5-G.hearts);
 }
 
 function steer(d){ if (G && !G.over && !G.result) G.lane = Math.max(0, Math.min(3, G.lane + d)); }
@@ -248,7 +248,7 @@ function stop(){ cancelAnimationFrame(raf); if (G) G.over = true; }
 
 function play(max){
   stop();
-  G = {max, n:0, score:0, hearts:3, lane:1, x:1, scroll:0, missed:[], over:false};
+  G = {max, n:0, score:0, hearts:5, lane:1, x:1, scroll:0, missed:[], over:false};
   show("game"); resize(); nextQ();
   last = performance.now(); raf = requestAnimationFrame(loop);
 }
