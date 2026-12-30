@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f5ed">
+  <meta name="description" content="แกลเลอรี่รวบรวมผลงานสร้างสรรค์ของอิ๊น">
+  <title>Int Gallery · แกลเลอรี่ของอิ๊น</title>
+  <style>
+    :root { color-scheme: light; --paper:#f8f5ed; --ink:#1d332a; --moss:#436b52; --muted:#647268; --line:#e0e4d8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif; background:var(--paper); color:var(--ink); }
+    main { max-width:1120px; margin:auto; padding:clamp(22px,5vw,64px) clamp(16px,5vw,48px); }
+    header { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; padding:0 0 32px; border-bottom:1px solid var(--line); }
+    .kicker { color:var(--moss); letter-spacing:.16em; font-size:12px; font-weight:750; text-transform:uppercase; }
+    h1 { font-size:clamp(38px,7vw,74px); letter-spacing:-.06em; line-height:1; margin:14px 0 12px; }
+    .intro { margin:0; color:var(--muted); line-height:1.65; font-size:clamp(15px,2vw,18px); }
+    .mark { background:#e7eddf; border:1px solid #d7e3d2; border-radius:24px; padding:14px; font-size:clamp(28px,5vw,44px); line-height:1.1; }
+    .section-title { display:flex; align-items:center; gap:10px; margin:30px 0 16px; font-weight:750; letter-spacing:.06em; font-size:13px; color:var(--moss); }
+    .section-title:after { content:""; height:1px; background:var(--line); flex:1; }
+    .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:26px; }
+    .work { background:white; border:1px solid var(--line); border-radius:22px; padding:clamp(10px,2vw,20px); box-shadow:0 9px 30px #1f3d2510; overflow:hidden; }
+    .flip { width:100%; display:block; background:transparent; border:0; padding:0; color:inherit; font:inherit; cursor:pointer; border-radius:14px; perspective:1400px; touch-action:manipulation; }
+    .flip:focus-visible { outline:3px solid #477d53; outline-offset:5px; }
+    .stage { position:relative; display:block; aspect-ratio:3/2; border-radius:14px; transform-style:preserve-3d; transition:transform .58s cubic-bezier(.2,.7,.2,1); }
+    .flip[aria-pressed=true] .stage { transform:rotateY(180deg); }
+    .face { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; border-radius:14px; overflow:hidden; background:#e8e6dd; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+    .face img { width:100%; height:100%; object-fit:contain; display:block; }
+    .back { transform:rotateY(180deg); }
+    .label { position:absolute; inset:12px auto auto 12px; background:#10261ee6; color:#fff; border-radius:999px; font-size:12px; font-weight:700; padding:7px 12px; }
+    .flip-hint { display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; color:var(--moss); font-weight:700; padding:13px 6px 8px; }
+    .info { border-top:1px solid var(--line); margin-top:7px; padding:16px 4px 6px; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px 16px; }
+    h2 { font-size:clamp(21px,3.4vw,30px); margin:0; letter-spacing:-.025em; }
+    time { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .credit { width:100%; font-size:13px; color:var(--muted); margin:2px 0; }
+    footer { text-align:center; color:var(--muted); font-size:13px; margin-top:42px; padding-top:20px; border-top:1px solid var(--line); }
+    @media (prefers-reduced-motion:reduce) { .stage { transition:none; } }
+    @media (max-width:480px) { main { padding-top:28px; } header { padding-bottom:24px; } .mark { border-radius:16px; padding:10px; } .label { inset:8px auto auto 8px; font-size:11px; padding:5px 8px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="kicker">Int's creative collection</div>
+        <h1>Int Gallery</h1>
+        <p class="intro">แกลเลอรี่ของอิ๊น · จากจินตนาการสู่ภาพสมจริง</p>
+      </div>
+      <span class="mark" aria-hidden="true">🎨</span>
+    </header>
+    <div class="section-title">ผลงานทั้งหมด</div>
+    <section class="gallery" aria-label="ผลงานของอิ๊น">
+      <article class="work">
+        <button class="flip" type="button" aria-pressed="false" aria-label="แสดงภาพร่างต้นฉบับ ATS สายเขียวมอส">
+          <span class="stage">
+            <span class="face front" aria-hidden="false">
+              <img src="assets/ats-moss-realistic.webp" alt="รถไฟ ATS สายเขียวมอส ภาพสมจริง" width="1536" height="1024">
+              <span class="label">ภาพสมจริง</span>
+            </span>
+            <span class="face back" aria-hidden="true">
+              <img src="assets/ats-moss-sketch.webp" alt="ภาพร่างรถไฟ ATS สายเขียวมอสที่อิ๊นวาดด้วยมือ" width="1920" height="1440">
+              <span class="label">ภาพร่างต้นฉบับ</span>
+            </span>
+          </span>
+          <span class="flip-hint" aria-live="polite">↻ แตะเพื่อดูภาพร่างต้นฉบับ</span>
+        </button>
+        <div class="info">
+          <h2>ATS สายเขียวมอส</h2>
+          <time datetime="2026-12-30">30 ธันวาคม 2026</time>
+          <p class="credit">ออกแบบและวาดโดยอิ๊น · ภาพสมจริงสร้างด้วย AI ตามแบบร่าง</p>
+        </div>
+      </article>
+    </section>
+    <footer>พื้นที่เก็บจินตนาการและไอเดียของอิ๊น</footer>
+  </main>
+  <script>
+    document.querySelectorAll('.flip').forEach(button => {
+      const title = button.closest('.work').querySelector('h2').textContent;
+      button.addEventListener('click', () => {
+        const sketch = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(sketch));
+        button.querySelector('.front').setAttribute('aria-hidden', String(sketch));
+        button.querySelector('.back').setAttribute('aria-hidden', String(!sketch));
+        button.setAttribute('aria-label', `แสดง${sketch ? 'ภาพสมจริง' : 'ภาพร่างต้นฉบับ'} ${title}`);
+        button.querySelector('.flip-hint').textContent = sketch ? '↻ แตะเพื่อกลับไปดูภาพสมจริง' : '↻ แตะเพื่อดูภาพร่างต้นฉบับ';
+      });
+    });
+  </script>
+</body>
+</html>
