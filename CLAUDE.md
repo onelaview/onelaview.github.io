@@ -354,7 +354,18 @@ forward while Claude's rolls on by itself. First to the chequered strip wins.
 
 ## Architecture of โยนบอลหาเลข (Number Toss)
 
-`bcc185-global/number-toss/index.html` — the child types their **own** + or − problem, presses
+`number-toss-app/` — a standalone **Android app**, not a hub game: it has no card in
+`bcc185-global/index.html` and no `← All games` link. `index.html` is the whole game and still
+opens in a browser for previewing; `android/` wraps it in a WebView.
+
+- `android/build.sh <keystore> <out.apk>` builds with Ubuntu packages only (listed in the
+  script), no Gradle or Google SDK. The keystore is created if missing and must never be
+  committed; an update only installs over the old app when signed with the same one. Raise
+  `versionCode` in the manifest for every release.
+- WebView has no `speechSynthesis`, so `speak()` / `hush()` use the `AndroidApp` bridge to the
+  phone's own text-to-speech. `window.appBack()` decides what the back button does.
+
+The child types their **own** + or − problem, presses
 Enter, types the answer, presses Enter, and a ball flies to that number on the board. 10
 problems, no clock, no lives. Boards are 0–10, 0–20 and 0–99.
 
