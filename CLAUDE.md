@@ -367,7 +367,7 @@ opens in a browser for previewing; `android/` wraps it in a WebView.
 
 The child types their **own** + or − problem, presses
 Enter, types the answer, presses Enter, and a ball flies to that number on the board. 10
-problems, no clock, no lives. Boards are 0–10, 0–20 and 0–99.
+problems, no clock, no lives. Boards are 0–10, 0–20 and 0–100.
 
 - `press(k)` is the single input path for the on-screen pad and a real keyboard. `Q` holds the
   strings on screen; `Q.asked` splits typing the problem from typing the answer.
@@ -378,8 +378,8 @@ problems, no clock, no lives. Boards are 0–10, 0–20 and 0–99.
   problem cannot be replayed ten times. 🎲 `dice()` makes a problem for a child who is stuck.
 - `G.id` changes on every start and exit; `animate()` and the after-answer timer check it, so
   leaving mid-throw cannot touch the next game.
-- `layout()` picks the column count that gives the biggest tiles; 0–99 is fixed at ten across
-  so the tens line up.
+- `layout()` picks the column count that gives the biggest tiles; 0–100 is fixed at ten across
+  so the tens line up, with 100 on a row of its own.
 - Persisted keys: `nt_best_<level id>` (full games only), `nt_sound`, `nt_music`.
 
 ## Adding a game
