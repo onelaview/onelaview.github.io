@@ -352,6 +352,25 @@ forward while Claude's rolls on by itself. First to the chequered strip wins.
   win is not comparable with a 30-ข้อ one, so they do not share a record), `cnr_sound`,
   `cnr_music`.
 
+## Architecture of โยนบอลหาเลข (Number Toss)
+
+`bcc185-global/number-toss/index.html` — the child types their **own** + or − problem, presses
+Enter, types the answer, presses Enter, and a ball flies to that number on the board. 10
+problems, no clock, no lives. Boards are 0–10, 0–20 and 0–99.
+
+- `press(k)` is the single input path for the on-screen pad and a real keyboard. `Q` holds the
+  strings on screen; `Q.asked` splits typing the problem from typing the answer.
+- The ball always goes to the number that was **typed**, right or wrong — seeing where a wrong
+  answer lands is the feedback. A miss says มากไป / น้อยไป; the second one makes the answer glow.
+- One number with no operator, then Enter, just throws at that number (`landFree`, no score).
+- `enter()` refuses negative results, results off the board and repeats (`G.seen`), so one easy
+  problem cannot be replayed ten times. 🎲 `dice()` makes a problem for a child who is stuck.
+- `G.id` changes on every start and exit; `animate()` and the after-answer timer check it, so
+  leaving mid-throw cannot touch the next game.
+- `layout()` picks the column count that gives the biggest tiles; 0–99 is fixed at ten across
+  so the tens line up.
+- Persisted keys: `nt_best_<level id>` (full games only), `nt_sound`, `nt_music`.
+
 ## Adding a game
 
 Add a card to the `projects` array in `bcc185-global/index.html` and create `bcc185-global/<slug>/index.html`. Match the existing look: gradient `#6a4cff → #00c9c9`, white rounded cards with a hard `box-shadow` offset that collapses on `:active`, `Baloo 2 / Comic Sans MS` stack, emoji `data:image/svg+xml` favicon.
